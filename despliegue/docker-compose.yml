@@ -30,6 +30,8 @@ services:
     ports:
       # Por defecto solo en este equipo. Para abrir a la LAN: ASCIIW_ENLACE=0.0.0.0
       - "${ASCIIW_ENLACE:-127.0.0.1}:${ASCIIW_PUERTO:-8080}:8080"
+      # Pruebas de carga, sin límite de peticiones: nunca abrir a la LAN.
+      - "127.0.0.1:8090:8090"
     volumes:
       - registros:/registros
     networks:

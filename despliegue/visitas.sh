@@ -9,6 +9,9 @@ if ! docker volume inspect asciiw_registros >/dev/null 2>&1; then
   exit 1
 fi
 
+# Un panel cuya terminal se cerró o se colgó sigue ocupando el nombre.
+docker rm -f asciiw-visitas >/dev/null 2>&1 || true
+
 exec docker run --rm -it \
   --name asciiw-visitas \
   -e TERM="${TERM:-xterm-256color}" \

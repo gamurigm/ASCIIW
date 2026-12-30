@@ -46,6 +46,24 @@ done
 
 La cabecera `X-Replica` solo se envía si se pide `?debug=1` y sirve para comprobar qué réplica atendió. No es necesaria para usar la web.
 
+## Prueba de carga con k6
+
+Con la red levantada, abre `./visitas.sh` en una terminal de Ubuntu/WSL y lanza k6 en otra de Windows, desde la raíz del repositorio:
+
+```powershell
+k6 run pruebas/k6_web.js
+```
+
+k6 entra por `http://127.0.0.1:8090`, que pasa por el mismo balanceador, las mismas réplicas y el mismo registro que `:8080`, pero sin el límite de peticiones por IP. Ese puerto solo se publica en este equipo, también cuando `:8080` está abierto a la LAN.
+
+Para comprobar el límite, apunta k6 a `:8080`: la mayoría de las respuestas serán `429`.
+
+```powershell
+k6 run --env BASE_URL=http://127.0.0.1:8080 pruebas/k6_web.js
+```
+
+Las peticiones de k6 quedan en el mismo registro que las visitas, con el agente de usuario `Grafana k6`. Todas salen de la misma IP, así que GoAccess las cuenta como un solo visitante único.
+
 ## Abrir a la LAN
 
 Por defecto solo escucha en este equipo. Para abrirlo a la red local:
@@ -62,7 +80,7 @@ No hay HTTPS en este montaje local/LAN. Si se publica fuera de la red local, hay
 
 - Solo el balanceador publica puerto; las réplicas no tienen puertos publicados y viven en una red Docker interna (`internal: true`).
 - Contenedores sin privilegios, sistema de archivos de solo lectura, `tmpfs` para temporales, todas las capacidades eliminadas y `no-new-privileges`.
-- Límite de peticiones por IP: 15 por segundo con ráfaga de 30 y 25 conexiones simultáneas; responde `429` al excederlo.
+- Límite de peticiones por IP en `:8080`: 15 por segundo con ráfaga de 30 y 25 conexiones simultáneas; responde `429` al excederlo.
 - Solo se permiten `GET` y `HEAD`; cualquier otro método responde `405`.
 - Cabeceras de seguridad: CSP estricta, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `COOP` y `CORP`.
 - Sin listado de directorios ni acceso a archivos ocultos; se ocultan cabeceras del servidor de atrás y la versión de Nginx.
@@ -73,5 +91,5 @@ No hay HTTPS en este montaje local/LAN. Si se publica fuera de la red local, hay
 ## Mantenimiento
 
 - El registro `access.log` crece dentro del volumen y no rota solo; si se llena mucho, archívalo o recrea el volumen.
-- GoAccess lee el registro al abrirse; si quieres ver las últimas visitas, vuelve a lanzar `./visitas.sh`.
+- GoAccess se actualiza solo mientras está abierto. Si el panel se congela, vuelve a lanzar `./visitas.sh`: cierra el anterior y abre uno nuevo.
 - Los contenedores usan imágenes oficiales; si quieres fijar versiones exactas para producción, fija etiquetas o digest en `docker-compose.yml`.
