@@ -43,7 +43,7 @@ Usa Node.js 20 o posterior y ejecuta `npm ci`.
 
 Incluye `web/editor.js` en el mismo commit que los cambios de TypeScript: la página se abre directamente desde el disco.
 
-- **Video:** Mediabunny y WebCodecs leen los cuadros en secuencia. Si no pueden, se usa el reproductor del navegador. Cada letra ocupa al menos 9 píxeles de ancho en el MP4, así que un video de 720 píxeles de ancho admite 80 letras por fila. El MP4 se escribe por partes, fuera de la memoria de la página. En computadoras se crea por software, con 1,8 bits por píxel y hasta 240 Mbps: con menos se ensucian las letras y con más ya no mejora. Con el chip de video, como en Android, usa 0,8 y hasta 55 Mbps. Ningún archivo pasa de unos 2 GB.
+- **Video:** Mediabunny y WebCodecs leen los cuadros en secuencia. Si no pueden, se usa el reproductor del navegador. Cada letra ocupa al menos 9 píxeles de ancho en el MP4, así que un video de 720 píxeles de ancho admite 80 letras por fila. La pista de audio compatible se copia sin recodificar. Android escribe los bloques directamente en MediaStore y completa el índice antes de publicar el archivo. En modo equilibrado se ajusta la tasa de bits para intentar mantener el video por debajo de 2 GB. Máxima calidad elimina ese objetivo y conserva los topes de 55 Mbps por hardware y 240 Mbps por software.
 - **PNG:** En automático, cada letra es la mayor que cabe en 4319 píxeles de ancho y 50 megapíxeles, hasta 80 × 120. WebGL escribe en la memoria de WebAssembly y Rust convierte cada franja a RGB. Sin SIMD se usa TypeScript. La prueba compara los bytes de ambas rutas.
 
 ## PWA local

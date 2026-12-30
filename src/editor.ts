@@ -89,7 +89,7 @@ function iniciar(gl: WebGL2RenderingContext) {
   }
   let turno = 0;
   const libre = () => !panel.ocupado && !$('panel').inert;
-  async function abrir(archivo: File | undefined, nuevo = true) {
+  async function abrir(archivo: File | undefined, nuevo = true, trazos?: ImageData) {
     if (!archivo || !libre()) return;
     const mio = ++turno;
     decir('Abriendo…');
@@ -102,7 +102,11 @@ function iniciar(gl: WebGL2RenderingContext) {
         return;
       }
       mostrar(medio);
-      if (nuevo) void recordar(archivo);
+      if (trazos) dibujo.pintura.recuperar(trazos);
+      if (nuevo)
+        void recordar(archivo).then((ok) => {
+          if (!ok && mio === turno) decir('No se pudo guardar el proyecto en este dispositivo.');
+        });
     } catch {
       if (mio === turno) decir('No se pudo abrir ese archivo. Prueba con JPG, PNG, WebP o MP4.');
     }
@@ -121,8 +125,12 @@ function iniciar(gl: WebGL2RenderingContext) {
       /* Sin almacenamiento no hay nada que recuperar. */
     }
     if (dibujo.medio) return;
-    if (previo) await abrir(previo, false);
-    if (!dibujo.medio) mostrar(ejemplo());
+    if (previo?.archivo) await abrir(previo.archivo, false, previo.trazos);
+    if (!dibujo.medio) {
+      mostrar(ejemplo());
+      if (previo?.trazos && !previo.archivo) dibujo.pintura.recuperar(previo.trazos);
+    }
+    vista.refrescar();
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         try {
@@ -173,6 +181,11 @@ function iniciar(gl: WebGL2RenderingContext) {
   });
   $('g-imagen').addEventListener('click', exportacion.guardarImagen);
   $('g-video').addEventListener('click', exportacion.guardarVideo);
+  $('fondo').hidden = !window.Android?.fondo;
+  $('fondo').addEventListener('click', () => {
+    if (!window.Android?.fondo())
+      decir('Guarda un video y comprueba que Android admita fondos animados.');
+  });
   $('g-texto').addEventListener('click', () =>
     plataforma()
       .copiar(dibujo.texto())

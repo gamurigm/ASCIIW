@@ -46,7 +46,13 @@ En el móvil, pulsa **Ampliar** para ver la imagen o el video a pantalla complet
 
 Para dibujar con el dedo o el ratón, pulsa **Pintar**. Prueba **Prisma** con **Espejo** para dibujar dos alas de colores con un solo gesto. Para retocar una celda, acerca la imagen con **Ver letras** antes de pintar y elige **1 letra**.
 
-**Listo** te devuelve al editor. Guarda el resultado antes de abrir otro archivo o recargar la página. Los trazos solo se conservan durante la sesión.
+**Listo** te devuelve al editor. El último archivo y sus trazos se guardan en el dispositivo. Exporta el resultado antes de abrir otro archivo, que sustituirá el proyecto actual.
+
+En el móvil, separa dos dedos para acercarte y arrastra para moverte. Desliza la barra bajo la vista para ajustar el espacio del panel.
+
+El editor conserva la pista de audio compatible con MP4. Desmarca **Conservar audio original** para silenciar el video. **Máxima calidad** elimina el objetivo de 2 GB y puede ocupar más espacio.
+
+En Android, guarda un video y pulsa **Usar último video guardado como fondo**. Confirma en el selector del sistema. El fondo se reproduce en silencio y necesita que conserves ese video en la Galería.
 
 ![Editor de ASCIIW con sus controles y la escena de ejemplo](docs/capturas/editor.png)
 
@@ -87,7 +93,7 @@ En Linux y macOS:
 ```
 
 > [!NOTE]
-> Los MP4 se guardan sin audio.
+> El conversor de terminal crea MP4 sin audio.
 
 ## Desarrollo
 

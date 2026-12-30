@@ -15,8 +15,10 @@ async function* secuencia(archivo: File, total: number) {
   try {
     const pista = await input.getPrimaryVideoTrack();
     if (!pista || !(await pista.canDecode())) return;
-    const tiempos = Array.from({ length: total }, (_, i) => (i + 0.5) / FPS);
-    yield* new VideoSampleSink(pista).samplesAtTimestamps(tiempos);
+    function* tiempos() {
+      for (let i = 0; i < total; i++) yield (i + 0.5) / FPS;
+    }
+    yield* new VideoSampleSink(pista).samplesAtTimestamps(tiempos());
   } catch {
     /* El elemento video permite continuar con otros formatos y códecs. */
   } finally {

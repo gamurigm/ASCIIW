@@ -2,6 +2,8 @@ package local.asciiw.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.WallpaperManager;
+import android.content.ComponentName;
 import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -20,11 +22,13 @@ import android.webkit.WebView;
 /** Pantalla única: muestra el editor web y lo conecta con el teléfono. */
 public class App extends Activity {
     private WebView web;
+    private Galeria galeria;
     private ValueCallback<Uri[]> eleccion;
     private volatile boolean trabajando, visible;
 
     @Override protected void onCreate(Bundle estado) {
         super.onCreate(estado);
+        galeria = new Galeria(getContentResolver());
         web = new WebView(this) {
             // Si la página nota que no se ve, Android pausa el video de origen y el trabajo se queda a medias.
             @Override protected void onWindowVisibilityChanged(int estado) {
@@ -59,6 +63,13 @@ public class App extends Activity {
     }
 
     @Override protected void onActivityResult(int pedido, int resultado, Intent datos) {
+        if (pedido == 3) {
+            android.content.SharedPreferences videos = getSharedPreferences("videos", MODE_PRIVATE);
+            android.content.SharedPreferences.Editor cambio = videos.edit();
+            if (resultado == RESULT_OK) cambio.putString("activo", videos.getString("vista", null));
+            cambio.remove("vista").apply();
+            return;
+        }
         if (eleccion == null) return;
         eleccion.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultado, datos));
         eleccion = null;
@@ -77,17 +88,42 @@ public class App extends Activity {
     @Override protected void onDestroy() {
         stopService(new Intent(this, Trabajo.class));
         web.destroy();
+        galeria.cerrar(false);
         super.onDestroy();
     }
 
     // Lo que la página puede pedir. src/plataforma/android.ts es la otra mitad.
     private class Puente {
-        private final Galeria galeria = new Galeria(getContentResolver());
 
         @JavascriptInterface public boolean abrir(String nombre, String tipo) { return galeria.abrir(nombre, tipo); }
-        @JavascriptInterface public boolean escribir(String base64) { return galeria.escribir(base64); }
+        @JavascriptInterface public boolean escribirEn(String base64, long posicion) {
+            return galeria.escribir(base64, posicion);
+        }
+        @JavascriptInterface public boolean fondo() {
+            String uri = getSharedPreferences("videos", MODE_PRIVATE).getString("ultimo", null);
+            if (uri == null) return false;
+            try (android.os.ParcelFileDescriptor video = getContentResolver().openFileDescriptor(Uri.parse(uri), "r")) {
+                if (video == null) return false;
+            } catch (java.io.IOException | SecurityException e) {
+                return false;
+            }
+            Intent elegir = new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+                    .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, new ComponentName(App.this, Fondo.class));
+            if (elegir.resolveActivity(getPackageManager()) == null) return false;
+            getSharedPreferences("videos", MODE_PRIVATE).edit().putString("vista", uri).apply();
+            runOnUiThread(() -> {
+                try {
+                    startActivityForResult(elegir, 3);
+                } catch (android.content.ActivityNotFoundException | SecurityException e) {
+                    android.widget.Toast.makeText(App.this, "No se pudo abrir el selector de fondos.", android.widget.Toast.LENGTH_LONG).show();
+                }
+            });
+            return true;
+        }
         @JavascriptInterface public boolean cerrar(boolean bien) {
             Intent ver = galeria.cerrar(bien);
+            if (ver != null && "video/mp4".equals(ver.getType()))
+                getSharedPreferences("videos", MODE_PRIVATE).edit().putString("ultimo", ver.getDataString()).apply();
             if (ver != null && !visible)
                 getSystemService(NotificationManager.class).notify(Trabajo.LISTO,
                         Trabajo.aviso(App.this, "Listo: guardado en la Galería", -1, ver));
