@@ -10,11 +10,10 @@ for (const w of [1, 4, 6, 7, 21, 4200]) {
   const esperado = new Uint8Array((w * 3 + 1) * h);
   const js = () => {
     for (let f = h - 1, k = 0; f >= 0; f--) {
-      k++;
+      const y = h - 1 - f;
+      esperado[k++] = y ? 2 : 0;
       for (let i = f * w * 4, fin = i + w * 4; i < fin; i += 4) {
-        esperado[k++] = px[i];
-        esperado[k++] = px[i + 1];
-        esperado[k++] = px[i + 2];
+        for (let c = i; c < i + 3; c++) esperado[k++] = px[c] - (y ? px[c + w * 4] : 0);
       }
     }
   };

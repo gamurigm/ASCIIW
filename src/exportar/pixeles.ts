@@ -4,7 +4,7 @@ import wasm from './png.wasm';
 export interface Conversor {
   /** Aquí se escribe la franja antes de convertir. */
   px: Uint8Array<ArrayBuffer>;
-  /** El resultado vale hasta la siguiente llamada. Cada fila empieza con un 0: sin filtro. */
+  /** El resultado vale hasta la siguiente llamada. Cada fila empieza con su filtro de PNG: 0, tal cual; 2, diferencia con la de arriba. */
   convertir(filas: number): Uint8Array<ArrayBuffer>;
 }
 
@@ -25,6 +25,7 @@ async function conRust(w: number, h: number): Promise<Conversor> {
   };
 }
 
+/** Respaldo sin filtro: la imagen es la misma, solo pesa más. */
 function conTypeScript(w: number, h: number): Conversor {
   const px = new Uint8Array(w * h * 4);
   return {
