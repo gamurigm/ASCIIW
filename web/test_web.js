@@ -47,7 +47,17 @@ const assert = require('assert');
   await p.selectOption('#resolucion', '720'); await p.selectOption('#segundos', '5');
   assert.match(await p.innerText('#estado'), /Video: 720 × 1080, 80 letras por fila/);
   assert.equal(await p.inputValue('#columnas'), '420');
+  await p.evaluate(() => {
+    const encode = VideoEncoder.prototype.encode;
+    window.finCuadro = 0;
+    VideoEncoder.prototype.encode = function(cuadro, opciones) {
+      if (cuadro.timestamp !== window.finCuadro) window.discontinuidad = true;
+      window.finCuadro = cuadro.timestamp + cuadro.duration;
+      return encode.call(this, cuadro, opciones);
+    };
+  });
   assert.equal(medir(await bajar('#g-video')).replace(/^\w+/, ''), ',720,1080,150');
+  assert(await p.evaluate(() => !window.discontinuidad && window.finCuadro === 5e6));
   await p.setInputFiles('#archivo', path.join(dir, 'clip.mp4'));
   await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('1280 × 720'));
   const clip = await bajar('#g-video');
@@ -55,7 +65,18 @@ const assert = require('assert');
   await p.setInputFiles('#archivo', path.join(dir, 'malo.jpg'));
   await p.waitForFunction(() => document.querySelector('#estado').textContent.startsWith('No se pudo abrir'));
   await p.selectOption('#juego', '');
-  assert(await p.isVisible('#propios')); await p.fill('#propios', ''); await p.fill('#propios', 'X<Ñ');
+  assert(await p.isVisible('#propios'));
+  await p.evaluate(() => { navigator.clipboard.writeText = async texto => { window.copia = texto; }; });
+  const copiar = async caracteres => {
+    await p.fill('#propios', caracteres);
+    await p.click('#g-texto');
+    return p.evaluate(() => window.copia);
+  };
+  const compuesto = await copiar('N\u0303Ñ👩‍💻');
+  assert(compuesto.includes('Ñ') && compuesto.includes('👩‍💻'));
+  assert.equal(compuesto.replace(/Ñ|👩‍💻|\s/gu, ''), '');
+  assert.match(await copiar(''), /^[#\s]+$/);
+  await p.fill('#propios', 'X<Ñ');
   // Al volver sigue el último archivo que sí se abrió, con sus ajustes. El dañado no lo reemplaza.
   const espera = medida => p.waitForFunction(m => document.querySelector('#estado').textContent.includes(m), medida, {timeout: 8000});
   await p.waitForTimeout(500); await p.reload(); await espera('1280 × 720');

@@ -167,7 +167,12 @@ function programa() {
 
 // Dibuja cada carácter una vez y los ordena por la tinta que ocupan, de oscuro a claro.
 function prepararLetras() {
-  const lista = [' ', ...new Set(Array.from($('juego').value || $('propios').value).filter(c => c.trim()))];
+  const texto = ($('juego').value || $('propios').value).normalize('NFC');
+  // Una celda por carácter visible, incluso si combina varios puntos de código.
+  const caracteres = Intl.Segmenter
+    ? Array.from(new Intl.Segmenter().segment(texto), parte => parte.segment)
+    : Array.from(texto);
+  const lista = [' ', ...new Set(caracteres.filter(c => c.trim()))];
   if (lista.length === 1) lista.push('#');
   const c = document.createElement('canvas'); c.width = TW; c.height = TH;
   const g = c.getContext('2d', {willReadFrequently: true});
@@ -477,6 +482,8 @@ async function irA(segundo, anterior) {
   return actual;
 }
 
+const tiempoCuadro = i => Math.round(i * 1e6 / FPS);
+
 async function guardarVideo() {
   if (ocupado) { cancelado = true; return; }
   if (!window.VideoEncoder) return decir('Este navegador no crea videos. Usa Chrome, Edge o Safari actualizados.');
@@ -515,7 +522,8 @@ async function guardarVideo() {
       }
       dibujar(w, h, i % vuelta / vuelta, [.5, .5, 1]);
       if (gl.isContextLost() || gl.drawingBufferWidth !== w) throw Error('Este dispositivo no admite esa resolución. Elige una menor.');
-      const f = new VideoFrame(lienzo, {timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS)});
+      const timestamp = tiempoCuadro(i);
+      const f = new VideoFrame(lienzo, {timestamp, duration: tiempoCuadro(i + 1) - timestamp});
       try { codificador.encode(f, {keyFrame: i % (FPS * 2) === 0}); }
       finally { f.close(); }
       // Una cola corta mantiene baja la memoria del celular.
