@@ -98,6 +98,12 @@ export function crearPintura() {
 
   return {
     empezar,
+    recuperar(datos: ImageData) {
+      capa = document.createElement('canvas');
+      capa.width = datos.width;
+      capa.height = datos.height;
+      capa.getContext('2d')!.putImageData(datos, 0, 0);
+    },
     get capa() {
       return capa;
     },

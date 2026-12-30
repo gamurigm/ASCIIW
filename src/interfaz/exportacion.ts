@@ -4,7 +4,8 @@ import type { Medidas } from '../exportar/medidas';
 import { crearMp4 } from '../exportar/mp4';
 import { crearPng } from '../exportar/png';
 import { plataforma } from '../plataforma';
-import { $, decir } from './controles';
+import { enGaleria } from '../plataforma/android';
+import { $, decir, numero } from './controles';
 import type { Dibujo } from './dibujo';
 import type { Panel } from './panel';
 import type { Vista } from './vista';
@@ -56,31 +57,36 @@ export function crearExportacion(dibujo: Dibujo, vista: Vista, panel: Panel, med
       } = medidas(),
       lienzo = $('lienzo');
     let segundo = 0;
-    const mp4 = await crearMp4({
-      w,
-      h,
-      total,
-      lienzo,
-      cuadros: leerCuadros(medio, total),
-      cancelado: () => cancelado,
-      dibujar({ cambia, muestra }, i) {
-        if (cambia) dibujo.muestrear(columnasVideo, muestra);
-        if (lienzo.width !== w) lienzo.width = w;
-        if (lienzo.height !== h) lienzo.height = h;
-        dibujo.pintar({ w, h, t: (i % vuelta) / vuelta });
-        if (gl.isContextLost() || gl.drawingBufferWidth !== w || gl.drawingBufferHeight !== h)
-          throw new Error('Este dispositivo no admite esa resolución. Elige una menor.');
-      },
-      avance(fraccion) {
-        panel.avanzar(fraccion);
-        if (Math.floor(fraccion * duracion) > segundo || fraccion === 1) {
-          segundo = Math.floor(fraccion * duracion);
-          plataforma().trabajo(Math.round(100 * fraccion));
-        }
-      },
-    });
-    const mensaje = await plataforma().guardar(`${medio.nombre}_ascii.mp4`, mp4);
-    return mensaje;
+    const nombre = `${medio.nombre}_ascii.mp4`;
+    const crear = (escribir?: (datos: Blob, posicion: number) => Promise<void>) =>
+      crearMp4({
+        escribir,
+        audio: $('audio').checked ? medio.archivo : undefined,
+        maxima: numero('calidad') === 1,
+        w,
+        h,
+        total,
+        lienzo,
+        cuadros: leerCuadros(medio, total),
+        cancelado: () => cancelado,
+        dibujar({ cambia, muestra }, i) {
+          if (cambia) dibujo.muestrear(columnasVideo, muestra);
+          if (lienzo.width !== w) lienzo.width = w;
+          if (lienzo.height !== h) lienzo.height = h;
+          dibujo.pintar({ w, h, t: (i % vuelta) / vuelta });
+          if (gl.isContextLost() || gl.drawingBufferWidth !== w || gl.drawingBufferHeight !== h)
+            throw new Error('Este dispositivo no admite esa resolución. Elige una menor.');
+        },
+        avance(fraccion) {
+          panel.avanzar(fraccion);
+          if (Math.floor(fraccion * duracion) > segundo || fraccion === 1) {
+            segundo = Math.floor(fraccion * duracion);
+            plataforma().trabajo(Math.round(100 * fraccion));
+          }
+        },
+      });
+    if (window.Android?.escribirEn) return enGaleria(nombre, 'video/mp4', crear);
+    return plataforma().guardar(nombre, await crear());
   }
 
   return {

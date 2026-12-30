@@ -1,5 +1,6 @@
 import { COMPLETA, type Zona } from '../motor/motor';
-import { $, numero } from './controles';
+import { guardarTrazos } from '../medios/memoria';
+import { $, decir, numero } from './controles';
 import type { Dibujo } from './dibujo';
 
 const AUMENTO = 6;
@@ -45,8 +46,8 @@ export function crearVista(dibujo: Dibujo) {
     pedido ||= requestAnimationFrame(cuadro);
   }
 
-  function acercar(si: boolean, x = 0.5, y = 0.5) {
-    zona = si ? [dentro(x), dentro(y), AUMENTO] : COMPLETA;
+  function acercar(si: boolean, x = 0.5, y = 0.5, escala = AUMENTO) {
+    zona = si ? [dentro(x), dentro(y), escala] : COMPLETA;
     lienzo.classList.toggle('cerca', si);
     lupa.setAttribute('aria-pressed', String(si));
     $('accion-lupa').textContent = si ? 'Ver completa' : 'Ver letras';
@@ -67,6 +68,15 @@ export function crearVista(dibujo: Dibujo) {
   }
 
   let trazo: ((x: number, y: number) => void) | undefined;
+  function guardar() {
+    const error = () => decir('No se guardaron los trazos. Exporta antes de salir.');
+    void guardarTrazos(dibujo.medio?.fuente instanceof HTMLCanvasElement, dibujo.pintura.capa).then(
+      (ok) => {
+        if (!ok) error();
+      },
+      error,
+    );
+  }
   const brocha = () => pinceles.querySelector<HTMLInputElement>('input[name="brocha"]:checked')!;
   function pintar(si: boolean) {
     trazo = undefined;
@@ -86,11 +96,13 @@ export function crearVista(dibujo: Dibujo) {
   $('deshacer').addEventListener('click', () => {
     trazo = undefined;
     dibujo.pintura.deshacer();
+    guardar();
     refrescar();
   });
   $('limpiar').addEventListener('click', () => {
     trazo = undefined;
     dibujo.pintura.limpiar();
+    guardar();
     refrescar();
   });
   addEventListener('keydown', (e) => {
@@ -107,12 +119,45 @@ export function crearVista(dibujo: Dibujo) {
     refrescar();
   }
 
+  const dedos = new Map<number, [number, number]>();
+  let gesto = false;
+  function pinza() {
+    const [a, b] = [...dedos.values()];
+    return {
+      x: (a[0] + b[0]) / 2,
+      y: (a[1] + b[1]) / 2,
+      distancia: Math.max(
+        1,
+        Math.hypot((a[0] - b[0]) * lienzo.clientWidth, (a[1] - b[1]) * lienzo.clientHeight),
+      ),
+    };
+  }
+  function ajustarPinza(e: PointerEvent) {
+    const antes = pinza();
+    dedos.set(e.pointerId, punto(e));
+    const ahora = pinza();
+    const zoom = Math.max(1, Math.min(16, (zona[2] * ahora.distancia) / antes.distancia));
+    if (zoom === 1) return acercar(false);
+    const centro = (i: 0 | 1, a: number, b: number) =>
+      ((zona[i] + (a - zona[i]) / zona[2]) * zoom - b) / (zoom - 1);
+    acercar(true, centro(0, antes.x, ahora.x), centro(1, antes.y, ahora.y), zoom);
+  }
   lupa.addEventListener('click', () => acercar(!cerca()));
   lienzo.addEventListener('click', (e) => {
-    if (pinceles.hidden) acercar(!cerca(), ...punto(e));
+    if (pinceles.hidden && !gesto) acercar(!cerca(), ...punto(e));
   });
   let dedo: [number, number] | null = null;
   lienzo.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' && e.isTrusted) {
+      if (dedos.size >= 2) return;
+      gesto = dedos.size > 0;
+      dedos.set(e.pointerId, punto(e));
+      if (gesto && trazo) {
+        trazo = undefined;
+        dibujo.pintura.deshacer();
+        refrescar();
+      }
+    } else gesto = false;
     if (!e.isPrimary || e.button !== 0) return;
     if (pinceles.hidden) {
       dedo = punto(e);
@@ -132,14 +177,20 @@ export function crearVista(dibujo: Dibujo) {
     marcar(e);
   });
   lienzo.addEventListener('lostpointercapture', (e) => {
+    dedos.delete(e.pointerId);
+    dedo = [...dedos.values()][0] ?? null;
+    if (e.isPrimary && trazo) guardar();
     if (e.isPrimary) trazo = undefined;
   });
   lienzo.addEventListener('pointermove', (e) => {
-    if (!e.isPrimary) return;
+    if (dedos.size === 2 && dedos.has(e.pointerId)) return ajustarPinza(e);
+    if (!e.isPrimary && !dedos.has(e.pointerId)) return;
+    if (dedos.has(e.pointerId)) dedos.set(e.pointerId, punto(e));
     if (!pinceles.hidden) return marcar(e);
     if (!cerca()) return;
     const p = punto(e),
       z = zona as Zona;
+    if (dedo && e.pointerType === 'touch') gesto = true;
     // El ratón señala la zona. El dedo arrastra la imagen, porque si la señalara la taparía.
     const coord = (i: 0 | 1) =>
       dentro(e.pointerType === 'mouse' || !dedo ? p[i] : z[i] - (p[i] - dedo[i]) / (z[2] - 1));
@@ -148,6 +199,26 @@ export function crearVista(dibujo: Dibujo) {
     pedir();
   });
   new ResizeObserver(pedir).observe(escena);
+  const tirador = $('tirador');
+  let inicio = 0,
+    alto = 0,
+    movido = false;
+  const altura = (n: number) =>
+    document.documentElement.style.setProperty('--manual', Math.min(82, Math.max(28, n)) + 'svh');
+  tirador.addEventListener('pointerdown', (e) => {
+    inicio = e.clientY;
+    alto = taller.clientHeight;
+    movido = false;
+    tirador.setPointerCapture(e.pointerId);
+  });
+  tirador.addEventListener('pointermove', (e) => {
+    if (!tirador.hasPointerCapture(e.pointerId) || Math.abs(e.clientY - inicio) < 4) return;
+    movido = true;
+    altura((100 * (alto + e.clientY - inicio)) / innerHeight);
+  });
+  tirador.addEventListener('click', (e) => {
+    if (!movido || !e.detail) altura(taller.clientHeight > innerHeight * 0.55 ? 36 : 76);
+  });
 
   return {
     acercar,

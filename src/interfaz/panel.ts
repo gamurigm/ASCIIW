@@ -49,6 +49,8 @@ export function crearPanel(estado: () => Estado) {
       $('degradado').style.background = `linear-gradient(to right, ${paleta.colores.join(',')})`;
     $('caja-segundos').hidden = esVideo || quieto;
     const sinVideo = !esVideo && quieto;
+    $('opciones-video').hidden = sinVideo;
+    $('con-audio').hidden = !esVideo;
     $('g-video').disabled = !ocupado && sinVideo;
     if (ocupado) return;
     const linea = (que: string, [w, h]: number[], columnas: number) =>

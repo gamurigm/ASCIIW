@@ -29,6 +29,7 @@
     <span id="accion-ampliar">Ampliar</span>
   </button>
 </div>
+<button type="button" id="tirador" aria-controls="panel" aria-label="Desliza para ajustar la vista o toca para cambiar su tamaño"></button>
 <div id="pinceles" hidden>
   <div class="brochas" role="radiogroup" aria-label="Pincel">
     <label><input type="radio" name="brocha" value="neon" checked>
@@ -55,7 +56,7 @@
     </button>
     <button id="listo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>Listo</button>
   </div>
-  <p>Toca o desliza para pintar. Exporta para guardar.</p>
+  <p>Toca o desliza para pintar. Usa dos dedos para acercar.</p>
 </div>
 </main>
 <form id="panel">
@@ -107,6 +108,12 @@
   </div>
   <div class="guardar" id="guardar" tabindex="-1">
     <div class="fila"><label for="resolucion">Resolución</label><select id="resolucion"><option value="0" selected>Automática, la mejor</option><option value="720">720p, ligera</option><option value="1080">1080p</option><option value="1440">1440p, para celular</option><option value="2160">4K, para PC</option></select></div>
+    <div class="fila" id="opciones-video">
+      <label for="calidad">Video</label>
+      <select id="calidad"><option value="0">Equilibrado</option><option value="1">Máxima calidad · más espacio</option></select>
+    </div>
+    <label id="con-audio" hidden><input type="checkbox" id="audio" checked> Conservar audio original</label>
+    <button type="button" id="fondo" hidden>Usar último video guardado como fondo</button>
     <p id="estado" role="status"></p>
     <progress id="avance" max="1" value="0" hidden aria-label="Avance del video"></progress>
     <div class="par">

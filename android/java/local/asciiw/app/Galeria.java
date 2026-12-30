@@ -4,21 +4,22 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
 import android.util.Base64;
 import java.io.IOException;
-import java.io.OutputStream;
+import java.io.FileOutputStream;
 
 /** Guarda un archivo por partes en el álbum ASCIIW: abrir, escribir las veces que haga falta y cerrar. */
 class Galeria {
     private final ContentResolver contenido;
     private Uri destino;
-    private OutputStream salida;
+    private FileOutputStream salida;
     private String formato;
 
     Galeria(ContentResolver contenido) { this.contenido = contenido; }
 
-    boolean abrir(String nombre, String tipo) {
+    synchronized boolean abrir(String nombre, String tipo) {
         formato = tipo;
         ContentValues v = new ContentValues();
         v.put(MediaStore.MediaColumns.DISPLAY_NAME, nombre);
@@ -28,15 +29,17 @@ class Galeria {
         try {
             destino = contenido.insert(tipo.startsWith("video/") ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
                     : MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
-            salida = destino == null ? null : contenido.openOutputStream(destino);
+            ParcelFileDescriptor fd = destino == null ? null : contenido.openFileDescriptor(destino, "rw");
+            salida = fd == null ? null : new ParcelFileDescriptor.AutoCloseOutputStream(fd);
             return salida != null;
         } catch (IOException | RuntimeException e) {
             return false;
         }
     }
 
-    boolean escribir(String base64) {
+    synchronized boolean escribir(String base64, long posicion) {
         try {
+            salida.getChannel().position(posicion);
             salida.write(Base64.decode(base64, Base64.DEFAULT));
             return true;
         } catch (IOException | RuntimeException e) {
@@ -45,7 +48,7 @@ class Galeria {
     }
 
     /** Devuelve cómo ver el archivo, o null si no quedó guardado. Uno incompleto se borra: no debe aparecer. */
-    Intent cerrar(boolean bien) {
+    synchronized Intent cerrar(boolean bien) {
         try {
             if (salida != null) salida.close();
         } catch (IOException | RuntimeException e) {

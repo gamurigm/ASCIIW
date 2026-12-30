@@ -17,6 +17,7 @@ const CAMPOS = [
   'intensidad',
   'segundos',
   'resolucion',
+  'calidad',
 ];
 export const esAjuste = (id: string) => CAMPOS.includes(id);
 

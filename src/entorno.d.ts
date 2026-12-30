@@ -2,6 +2,8 @@ interface Window {
   Android?: {
     abrir(nombre: string, tipo: string): boolean;
     escribir(base64: string): boolean;
+    escribirEn(base64: string, posicion: number): boolean;
+    fondo(): boolean;
     cerrar(bien: boolean): boolean;
     trabajo(avance: number): void;
     copiar(texto: string): void;

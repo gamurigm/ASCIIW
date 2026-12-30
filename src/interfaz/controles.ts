@@ -8,6 +8,7 @@ interface Controles {
   deshacer: HTMLButtonElement;
   limpiar: HTMLButtonElement;
   espejo: HTMLInputElement;
+  audio: HTMLInputElement;
   lluvia: HTMLSelectElement;
   'g-video': HTMLButtonElement;
 }

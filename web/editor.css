@@ -69,6 +69,7 @@ body {
   overflow: hidden;
 }
 #lienzo {
+  touch-action: none;
   display: block;
   cursor: zoom-in;
 }
@@ -117,6 +118,7 @@ body {
 }
 #lupa[aria-pressed='true'] .mas,
 #ampliar,
+#tirador,
 .pintando .herramientas,
 .atajo {
   display: none;
@@ -587,7 +589,7 @@ progress {
 }
 @media (max-width: 800px) and (min-height: 501px), (max-width: 639px) {
   :root {
-    --vista: min(calc(var(--alto-imagen, 133.33vw) + 54px), 66svh);
+    --vista: var(--manual, min(calc(var(--alto-imagen, 133.33vw) + 82px), 66svh + 28px));
     scroll-padding-top: calc(var(--vista) + 12px);
   }
   body {
@@ -603,6 +605,22 @@ progress {
   }
   body:has(.pintando, .ampliado) {
     padding-top: var(--vista);
+  }
+  #taller:not(.pintando, .ampliado) #tirador {
+    display: flex;
+    touch-action: none;
+    min-height: 28px;
+    border: 0;
+    border-radius: 18px 18px 0 0;
+    background: var(--tinta);
+    cursor: ns-resize;
+  }
+  #tirador::before {
+    content: '';
+    width: 54px;
+    height: 5px;
+    background: var(--borde);
+    border-radius: 4px;
   }
   form {
     height: auto;
