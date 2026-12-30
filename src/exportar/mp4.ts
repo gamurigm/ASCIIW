@@ -50,8 +50,9 @@ export async function crearMp4({
     await cargarMuxer();
     const { Mp4Muxer } = window;
     if (!Mp4Muxer) throw Error('Falta el módulo MP4.');
+    // 0,8 bits por píxel: medido, con menos se ensucian las letras y con más no se nota.
     // El MP4 se guarda en memoria. Limitar el presupuesto medio a 240 MB en clips largos.
-    const bitrate = Math.min(55e6, Math.round((240e6 * 8 * FPS) / total), Math.round(w * h * FPS * 0.4));
+    const bitrate = Math.min(55e6, Math.round((240e6 * 8 * FPS) / total), Math.round(w * h * FPS * 0.8));
     const config = await elegirCodec({
       width: w,
       height: h,
