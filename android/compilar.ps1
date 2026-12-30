@@ -11,7 +11,7 @@ $env:JAVA_HOME = $java
 $tmp = Join-Path $env:TEMP "asciiw-apk-$PID"
 New-Item -ItemType Directory $tmp, "$tmp\assets\fuentes" | Out-Null
 try {
-    foreach ($archivo in 'index.html', 'editor.css', 'editor.js', 'mp4-muxer.js', 'MPL-2.0.txt') {
+    foreach ($archivo in 'index.html', 'editor.css', 'editor.js', 'MPL-2.0.txt') {
         Copy-Item "$PSScriptRoot\..\web\$archivo" "$tmp\assets"
     }
     Copy-Item "$PSScriptRoot\..\web\fuentes\*" "$tmp\assets\fuentes"

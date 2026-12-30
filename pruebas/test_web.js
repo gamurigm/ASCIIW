@@ -89,17 +89,27 @@ const assert = require('assert');
   await p.selectOption('#lluvia', '7'); await p.selectOption('#color', '13');
   await poner('#intensidad', '65');
   assert.equal(await p.innerText('#v-intensidad'), '65 %');
-  await p.evaluate(() => {
-    const encode = VideoEncoder.prototype.encode;
-    window.finCuadro = 0;
-    VideoEncoder.prototype.encode = function(cuadro, opciones) {
-      if (cuadro.timestamp !== window.finCuadro) window.discontinuidad = true;
-      window.finCuadro = cuadro.timestamp + cuadro.duration;
-      return encode.call(this, cuadro, opciones);
-    };
-  });
-  assert.equal(medir(await bajar('#g-video')).replace(/^\w+/, ''), ',720,1080,150');
-  assert(await p.evaluate(() => !window.discontinuidad && window.finCuadro === 5e6));
+  // Si el video se cancela o falla a medias, la página lo dice y queda lista para otro intento.
+  const malogrado = async (enElCuadro5, mensaje) => {
+    await p.evaluate(accion => {
+      const encode = VideoEncoder.prototype.encode; let n = 0;
+      VideoEncoder.prototype.encode = function(...a) {
+        if (++n === 5) { VideoEncoder.prototype.encode = encode; if (accion === 'cancelar') document.querySelector('#g-video').click(); else this.close(); }
+        return encode.apply(this, a);
+      };
+    }, enElCuadro5);
+    await p.click('#g-video');
+    await p.waitForFunction(m => document.querySelector('#estado').textContent === m && !document.querySelector('#g-imagen').disabled, mensaje);
+    assert.equal(await p.innerText('#g-video'), 'Guardar video');
+  };
+  await malogrado('cancelar', 'Video cancelado.');
+  await malogrado('cerrar', 'El dispositivo no pudo crear el video. Elige una resolución menor.');
+  const bucle = await bajar('#g-video');
+  assert.equal(medir(bucle).replace(/^\w+/, ''), ',720,1080,150');
+  // Todos los cuadros duran lo mismo y empiezan donde acaba el anterior. Con el índice al principio se ve sin descargarlo entero.
+  const tiempos = correr('ffprobe', ['-v', 'error', '-show_entries', 'packet=pts_time,duration_time', '-of', 'csv=p=0', bucle]).toString().trim().split(/\s+/).map(l => l.split(',').map(Number));
+  tiempos.forEach(([inicio, dura], i) => assert(Math.abs(inicio - i / 30) < 1e-5 && Math.abs(dura - 1 / 30) < 1e-5, `Cuadro ${i}: ${inicio}, ${dura}`));
+  const mp4 = fs.readFileSync(bucle); assert(mp4.indexOf('moov') < mp4.indexOf('mdat'));
   await p.selectOption('#lluvia', '2');
   await p.setInputFiles('#archivo', path.join(dir, 'clip.mp4'));
   await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('1280 × 720'));

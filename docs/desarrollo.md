@@ -39,7 +39,7 @@ Usa Node.js 20 o posterior y ejecuta `npm ci`.
 
 Incluye `web/editor.js` en el mismo commit que los cambios de TypeScript: la página se abre directamente desde el disco.
 
-- **Video:** Mediabunny y WebCodecs leen los cuadros en secuencia. Si no pueden, se usa el reproductor del navegador. Cada letra ocupa al menos 9 píxeles de ancho en el MP4, así que un video de 720 píxeles de ancho admite 80 letras por fila.
+- **Video:** Mediabunny y WebCodecs leen los cuadros en secuencia. Si no pueden, se usa el reproductor del navegador. Cada letra ocupa al menos 9 píxeles de ancho en el MP4, así que un video de 720 píxeles de ancho admite 80 letras por fila. El MP4 se escribe por partes, fuera de la memoria de la página.
 - **PNG:** WebGL escribe en la memoria de WebAssembly y Rust convierte cada franja a RGB. Sin SIMD se usa TypeScript. La prueba compara los bytes de ambas rutas.
 
 ## Android
