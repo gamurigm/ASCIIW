@@ -45,6 +45,8 @@ const assert = require('assert');
   await p.setInputFiles('#archivo', path.join(dir, 'foto.png'));
   await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('1440 × 2160'));
   await p.selectOption('#resolucion', '720'); await p.selectOption('#segundos', '5');
+  assert.match(await p.innerText('#estado'), /Video: 720 × 1080, 80 letras por fila/);
+  assert.equal(await p.inputValue('#columnas'), '420');
   assert.equal(medir(await bajar('#g-video')).replace(/^\w+/, ''), ',720,1080,150');
   await p.setInputFiles('#archivo', path.join(dir, 'clip.mp4'));
   await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('1280 × 720'));

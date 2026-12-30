@@ -24,6 +24,8 @@ ASCIIW convierte el brillo de cada zona en un carácter y conserva el color de l
 3. Elige el color original o una tinta. Para animar una foto, activa **Lluvia de letras** y elige 5, 10 o 15 segundos.
 4. Guarda el resultado como PNG o MP4, o copia el texto para pegarlo en un editor con fuente monoespaciada.
 
+Para que los caracteres se distingan en el MP4, el editor web y Android reservan al menos 9 píxeles de ancho por letra. Por ejemplo, un video vertical de 720 píxeles de ancho admite hasta 80 letras por fila. El panel muestra el número que se guardará. Para incluir más letras, aumenta la resolución del video. El PNG conserva la cantidad elegida.
+
 | Letras y números | Binario con tinta | Bloques |
 | :---: | :---: | :---: |
 | ![Letras en el editor móvil](docs/capturas/movil.png) | ![Ceros y unos en color carmesí](docs/capturas/binario.png) | ![Escena con bloques de color](docs/capturas/bloques.png) |

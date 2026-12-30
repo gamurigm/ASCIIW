@@ -36,25 +36,21 @@ def analizar(archivo):
 
 
 def dimensiones(ancho, alto, columnas, foto, animar, resolucion):
-    fina = foto and columnas is None and resolucion is None
+    fina = foto and not animar and columnas is None and resolucion is None
     if fina:
         # La cuadrícula más fina que admite el motor.
         filas_por_columna = alto / ancho * 12 / 18
         nx = max(1, int(min(640, 640 / filas_por_columna, (119000 / filas_por_columna) ** 0.5)))
         ny = min(640, max(1, round(nx * filas_por_columna)))
-        if not animar:
-            return nx * 12, ny * 18, nx, ny  # Sin reescalar las letras de 12x18.
+        return nx * 12, ny * 18, nx, ny  # Sin reescalar las letras de 12x18.
     largo, corto = max(ancho, alto), min(ancho, alto)
     escala = min(3840 / largo, 2160 / corto, max(1, (3840 if foto else 1920) / largo))
     if resolucion is not None:
         escala = min(resolucion * 16 / 9 / largo, resolucion / corto)
     # H.264 con muestreo 4:2:0 necesita dimensiones pares.
     w, h = (max(2, 2 * round(n * escala / 2)) for n in (ancho, alto))
-    if fina:
-        return w, h, nx, ny
     if columnas is None:
-        # Con menos de unos 7 píxeles de ancho las letras dejan de leerse.
-        letra = 10.8 if resolucion is None else 7.2
+        letra = 10 if animar or not foto else 7.2
         nx, ny = max(1, round(w / letra)), max(1, round(h / letra / 1.5))
     else:
         nx, ny = columnas, max(1, round(columnas * h / w * 12 / 18))
@@ -110,7 +106,7 @@ def convertir(archivo, animar, segundos, columnas, resolucion):
     else:
         salida += ["-stats", "-vf", escala + ":out_color_matrix=bt709,setsar=1",
                    "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-                   "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
+                   "-c:v", "libx264", "-preset", "veryfast", "-crf", "14",
                    "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
     print(f"{archivo.name} -> {w}x{h} ({nx} columnas x {ny} filas)", flush=True)
     with TemporaryDirectory(dir=archivo.parent, prefix=".ascii-") as carpeta:

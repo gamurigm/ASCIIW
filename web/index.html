@@ -193,14 +193,18 @@ function prepararLetras() {
   gl.activeTexture(gl.TEXTURE0);
 }
 
-function cuadricula() {
-  const n = numero('columnas');
+// El MP4 necesita espacio para los trazos y el submuestreo de color 4:2:0.
+function columnasVideo(w) {
+  return Math.min(numero('columnas'), Math.max(1, Math.floor(w / 9)));
+}
+
+function cuadricula(n = numero('columnas')) {
   return [n, Math.max(1, Math.round(n * alto / ancho * TW / TH))];
 }
 
 // Un punto por letra: es todo lo que necesita la GPU, aunque la foto tenga 12 megapíxeles.
-function subirFuente() {
-  [nx, ny] = cuadricula();
+function subirFuente(columnas) {
+  [nx, ny] = cuadricula(columnas);
   if (celdas.width !== nx || celdas.height !== ny) { celdas.width = nx; celdas.height = ny; }
   mini.fillStyle = '#000'; mini.fillRect(0, 0, nx, ny);
   mini.imageSmoothingQuality = 'high';
@@ -265,9 +269,8 @@ function refrescar() {
   $('caja-segundos').hidden = !!video || $('lluvia').value === '0';
   $('g-video').disabled = !ocupado && !video && $('lluvia').value === '0';
   if (!ocupado) {
-    const linea = (que, [w, h]) => `${que}: ${w} × ${h}, letras de ${+(w / numero('columnas')).toFixed(1)} px.`, [w] = salida(true);
-    decir(linea('Imagen', salida()) + ($('g-video').disabled ? '' : ' ' + linea('Video', salida(true))
-      + (w / numero('columnas') < 6 ? ` Para leerlas en el video usa ${4 * Math.floor(w / 24)} o menos.` : '')
+    const linea = (que, [w, h], cols) => `${que}: ${w} × ${h}, ${cols} letras por fila.`, tam = salida(true);
+    decir(linea('Imagen', salida(), numero('columnas')) + ($('g-video').disabled ? '' : ' ' + linea('Video', tam, columnasVideo(tam[0]))
       + (numero('resolucion') > limiteVideo ? ` Este dispositivo solo reproduce fluido hasta ${limiteVideo}p.` : '')));
   }
   sucio = true; pedir();
@@ -466,8 +469,12 @@ const marca = () => { try { const f = new VideoFrame(video), t = f.timestamp; f.
 async function irA(segundo, anterior) {
   await new Promise((ok, mal) => { video.onseeked = ok; video.onerror = () => mal(Error('El video está dañado.')); video.currentTime = segundo; });
   // Un video de menos cuadros por segundo repite de verdad: por eso la espera es corta.
-  for (let n = 0; n < 5 && !document.hidden && marca() === anterior; n++) await new Promise(r => setTimeout(r, 10));
-  return marca();
+  let actual = marca();
+  for (let n = 0; n < 3 && !document.hidden && actual === anterior; n++) {
+    await respiro();
+    actual = marca();
+  }
+  return actual;
 }
 
 async function guardarVideo() {
@@ -489,28 +496,36 @@ async function guardarVideo() {
       duracion = Math.min(video.duration, MAX_VIDEO);
     }
     const total = Math.max(1, Math.round(duracion * FPS)), vuelta = video ? 10 * FPS : total;
-    const config = await elegirCodec({width: w, height: h, framerate: FPS, bitrate: Math.min(50e6, w * h * FPS * .28)});
+    const columnas = columnasVideo(w);
+    // El MP4 se guarda en memoria. Limitar el presupuesto medio a 240 MB en clips largos.
+    const bitrate = Math.min(55e6, Math.round(240e6 * 8 / duracion), Math.round(w * h * FPS * .40));
+    const config = await elegirCodec({width: w, height: h, framerate: FPS, bitrate, bitrateMode: 'variable'});
     const destino = new Mp4Muxer.ArrayBufferTarget();
     const muxer = new Mp4Muxer.Muxer({target: destino, fastStart: 'in-memory', video: {codec: config.codec[0] === 'a' ? 'avc' : 'vp9', width: w, height: h, frameRate: FPS}});
     codificador = new VideoEncoder({output: (c, m) => muxer.addVideoChunk(c, m), error: e => { fallo = e; avisar(); }});
     codificador.ondequeue = () => avisar();
     codificador.configure(config);
-    subirFuente();
-    let cuadroFuente = video && marca();
+    if (!video) subirFuente(columnas);
+    let cuadroFuente = NaN, ultimoRespiro = performance.now();
     for (let i = 0; i < total && !cancelado; i++) {
       if (video) {
-        cuadroFuente = await irA(Math.min((i + .5) / FPS, video.duration), cuadroFuente);
-        subirFuente();
+        const actual = await irA(Math.min((i + .5) / FPS, video.duration), cuadroFuente);
+        if (actual !== cuadroFuente || !actual) subirFuente(columnas);
+        cuadroFuente = actual;
       }
       dibujar(w, h, i % vuelta / vuelta, [.5, .5, 1]);
       if (gl.isContextLost() || gl.drawingBufferWidth !== w) throw Error('Este dispositivo no admite esa resolución. Elige una menor.');
       const f = new VideoFrame(lienzo, {timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS)});
-      codificador.encode(f, {keyFrame: i % (FPS * 2) === 0}); f.close();
+      try { codificador.encode(f, {keyFrame: i % (FPS * 2) === 0}); }
+      finally { f.close(); }
       // Una cola corta mantiene baja la memoria del celular.
-      await respiro();
-      while (codificador.encodeQueueSize > 3 && !fallo) await new Promise(r => { avisar = r; setTimeout(r, 50); });
+      while (codificador.encodeQueueSize > 3 && !fallo) await new Promise(r => { avisar = r; });
       if (fallo) throw Error('El dispositivo no pudo crear el video. Elige una resolución menor.');
-      $('avance').value = (i + 1) / total;
+      if (performance.now() - ultimoRespiro > 33 || i + 1 === total) {
+        $('avance').value = (i + 1) / total;
+        await respiro();
+        ultimoRespiro = performance.now();
+      }
       if (i % FPS === FPS - 1) window.Android?.trabajo(Math.round(100 * (i + 1) / total));
     }
     if (cancelado) throw Error('Video cancelado.');

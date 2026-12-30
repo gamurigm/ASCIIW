@@ -106,6 +106,7 @@ void video(int nx, int ny, int repeat, const wchar_t* textPath = nullptr) {
             if (!n) break;
             check(n == input.size(), "Fotograma incompleto.");
         }
+        #pragma omp parallel for if(!textPath && nx*ny > 6000) num_threads(4)
         for (int i = 0; i < nx*ny; ++i) {
             const BYTE* rgb = input.data() + i*3;
             int symbol = glyph(rgb[0], rgb[1], rgb[2], i);
