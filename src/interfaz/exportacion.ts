@@ -4,7 +4,7 @@ import type { Medidas } from '../exportar/medidas';
 import { crearMp4 } from '../exportar/mp4';
 import { crearPng } from '../exportar/png';
 import { plataforma } from '../plataforma';
-import { $, decir, numero } from './controles';
+import { $, decir } from './controles';
 import type { Dibujo } from './dibujo';
 import type { Panel } from './panel';
 import type { Vista } from './vista';
@@ -50,7 +50,7 @@ export function crearExportacion(dibujo: Dibujo, vista: Vista, panel: Panel, med
     if (video && !Number.isFinite(video.duration))
       throw Error('Ese video no indica su duración. Conviértelo a MP4 primero.');
     video?.pause();
-    const duracion = video ? Math.min(video.duration, MAX_VIDEO) : numero('segundos');
+    const duracion = video ? Math.min(video.duration, MAX_VIDEO) : dibujo.ajustes.segundos;
     const total = Math.max(1, Math.round(duracion * FPS)),
       vuelta = video ? 10 * FPS : total;
     const {

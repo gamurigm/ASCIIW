@@ -1,5 +1,5 @@
 import { COMPLETA, type Zona } from '../motor/motor';
-import { $, numero } from './controles';
+import { $ } from './controles';
 import type { Dibujo } from './dibujo';
 
 const AUMENTO = 6;
@@ -34,7 +34,7 @@ export function crearVista(dibujo: Dibujo) {
     if (lienzo.height !== h) lienzo.height = h;
     dibujo.pintar({ w, h, t: dibujo.fase(ahora), zona });
     // Sin movimiento no se vuelve a dibujar: así no gasta batería.
-    if (numero('lluvia') !== 0 || medio.video) pedir();
+    if (dibujo.ajustes.estilo.efecto !== 0 || medio.video) pedir();
   }
   function pedir() {
     pedido ||= requestAnimationFrame(cuadro);

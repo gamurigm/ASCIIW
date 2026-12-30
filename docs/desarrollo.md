@@ -22,6 +22,7 @@ Lo que varía está detrás de una interfaz, para añadir sin tocar el resto:
 
 - **Un efecto:** crea su archivo en [efectos](../src/motor/efectos/) y súmalo a [index.ts](../src/motor/efectos/index.ts). El menú y el sombreador lo toman de ahí. [efecto.ts](../src/motor/efectos/efecto.ts) explica qué puede usar.
 - **Una paleta:** añade una línea a [paletas.ts](../src/motor/paletas.ts). El menú la toma de ahí.
+- **Un ajuste:** pon el control en [index.html](../web/index.html), y su id y su conversión en [ajustes.ts](../src/interfaz/ajustes.ts). El motor y la exportación reciben un objeto `Ajustes` y no leen la página.
 - **Una plataforma:** cumple [plataforma.ts](../src/plataforma/plataforma.ts) y añádela a [index.ts](../src/plataforma/index.ts).
 - **Otra forma de leer video:** [cuadros.ts](../src/exportar/cuadros.ts) entrega los cuadros uno a uno. El creador de MP4 no sabe de dónde salen.
 

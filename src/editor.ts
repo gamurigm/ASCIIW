@@ -2,7 +2,7 @@
 import { resolucionFluida } from './exportar/codec';
 import { medir } from './exportar/medidas';
 import { crearAjustes, esAjuste } from './interfaz/ajustes';
-import { $, decir, numero } from './interfaz/controles';
+import { $, decir } from './interfaz/controles';
 import { crearDibujo } from './interfaz/dibujo';
 import { crearExportacion } from './interfaz/exportacion';
 import { llenarMenus } from './interfaz/menus';
@@ -28,15 +28,16 @@ else decir('Este navegador no tiene WebGL 2. Actualízalo o usa Chrome.');
 
 function iniciar(gl: WebGL2RenderingContext) {
   let limiteVideo = 0;
-  const dibujo = crearDibujo(gl),
+  const dibujo = crearDibujo(gl, ajustes.leer()),
     vista = crearVista(dibujo);
   const medidas = () => {
-    const { ancho, alto } = dibujo.medio ?? { ancho: 3, alto: 4 };
+    const { ancho, alto } = dibujo.medio ?? { ancho: 3, alto: 4 },
+      { columnas, resolucion } = dibujo.ajustes;
     return medir({
       ancho,
       alto,
-      columnas: numero('columnas'),
-      resolucion: numero('resolucion'),
+      columnas,
+      resolucion,
       limiteVideo,
       maximo: gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
     });
@@ -45,6 +46,7 @@ function iniciar(gl: WebGL2RenderingContext) {
     exportacion = crearExportacion(dibujo, vista, panel, medidas);
 
   function refrescar() {
+    dibujo.ajustar(ajustes.leer());
     panel.refrescar();
     vista.refrescar();
   }
@@ -105,7 +107,6 @@ function iniciar(gl: WebGL2RenderingContext) {
   formulario.addEventListener('submit', (e) => e.preventDefault());
   formulario.addEventListener('input', (e) => {
     if (!(e.target instanceof HTMLElement) || !esAjuste(e.target.id)) return;
-    if (['juego', 'propios'].includes(e.target.id)) dibujo.cargarLetras();
     refrescar();
     ajustes.guardar();
   });
@@ -121,7 +122,6 @@ function iniciar(gl: WebGL2RenderingContext) {
   });
   $('restaurar').addEventListener('click', () => {
     ajustes.restaurar();
-    dibujo.cargarLetras();
     refrescar();
   });
   $('archivo').addEventListener('change', () => {

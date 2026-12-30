@@ -2,7 +2,7 @@
   "name": "asciiw",
   "private": true,
   "scripts": {
-    "test": "npm run build && node pruebas/test_png.cjs && node pruebas/test_web.js",
+    "test": "npm run build && node pruebas/test_ajustes.cjs && node pruebas/test_png.cjs && node pruebas/test_web.js",
     "check": "tsc",
     "build": "npm run check && esbuild src/editor.ts --bundle --minify --target=es2020 --loader:.wasm=binary --outfile=web/editor.js",
     "format": "prettier --write src web/editor.css",
