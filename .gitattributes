@@ -1,0 +1,5 @@
+* text=auto
+*.cmd text eol=crlf
+*.woff2 binary
+*.png binary
+web/mp4-muxer.js linguist-vendored

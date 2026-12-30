@@ -1,0 +1,21 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="local.asciiw.app" android:versionCode="3" android:versionName="1.2">
+    <!-- 34 evita que Android 15 y posteriores dibujen la app debajo de la barra de estado. -->
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />
+    <!-- Solo para terminar un video en segundo plano. No hay permiso de internet. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <application android:label="ASCIIW" android:icon="@mipmap/icono" android:allowBackup="false"
+        android:theme="@style/Tema">
+        <activity android:name=".App" android:exported="true" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service android:name=".Trabajo" android:exported="false" android:foregroundServiceType="dataSync" />
+    </application>
+</manifest>

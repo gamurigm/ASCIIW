@@ -1,0 +1,18 @@
+# Archivos locales y salidas del conversor
+/anime/
+/movil/
+/*.png
+/*.jpg
+/*.mp4
+/*.svg
+/*.txt
+*.apk
+*.idsig
+*.exe
+*.obj
+*.keystore
+*.jks
+.env*
+__pycache__/
+.ruff_cache/
+node_modules/

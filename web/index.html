@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASCIIW</title>
+<meta name="claude:search" content="Editor que convierte fotos y videos en arte ASCII a color, hecho solo de letras. Se abre una imagen, se ajustan el tamaño de letra, los caracteres, el color y una lluvia de letras animada, y se guarda como PNG, MP4 en bucle o texto. Panel amarillo junto a un lienzo negro. Conversor de imagen a ASCII.">
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:"Dela Gothic One";src:url(fuentes/dela-400.woff2);font-display:swap}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:500;src:url(fuentes/zen-500.woff2);font-display:swap}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:700;src:url(fuentes/zen-700.woff2);font-display:swap}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:900;src:url(fuentes/zen-900.woff2);font-display:swap}
+:root{--sol:#ffd91a;--tinta:#160f00;--rojo:#c8001e;--papel:#fff6c9}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;height:100svh;display:grid;grid-template-columns:minmax(0,1fr) 380px;color-scheme:light;background:var(--sol);color:var(--tinta);font:500 16px/1.45 "Zen Kaku Gothic New",system-ui,sans-serif;overflow:hidden}
+#escena{position:relative;background:#000;display:grid;place-items:center;overflow:hidden}
+#lienzo{display:block;cursor:zoom-in}
+#lienzo.cerca{cursor:crosshair;touch-action:none}
+#escena.soltar{outline:6px solid var(--rojo);outline-offset:-6px}
+#lupa{position:absolute;right:16px;bottom:16px}
+form{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100svh}
+.ajustes{overflow-y:auto;padding:24px 24px 28px;display:grid;gap:20px;align-content:start}
+h1{font:400 40px/1 "Dela Gothic One",Impact,sans-serif;margin:0}
+h1+p{margin:6px 0 0;max-width:34ch}
+label,legend{font-weight:700;padding:0}
+.fila{display:flex;justify-content:space-between;gap:12px}
+output{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--rojo);display:block}
+select,input[type=text]{width:100%;height:46px;margin-top:6px;padding:0 12px;font:inherit;color:inherit;background:var(--papel);border:2px solid var(--tinta);border-radius:0}
+input[type=color]{width:100%;height:46px;margin-top:6px;padding:4px;background:var(--papel);border:2px solid var(--tinta)}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+button,.boton{display:grid;place-items:center;text-align:center;min-height:48px;padding:8px 14px;font:inherit;font-weight:900;color:var(--tinta);background:var(--papel);border:2px solid var(--tinta);cursor:pointer}
+button:hover,.boton:hover{background:#fff}
+.fuerte{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.fuerte:hover{background:#a10018}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible,.boton:focus-within{outline:3px solid var(--tinta);outline-offset:3px}
+#lupa:focus-visible{outline-color:var(--sol)}
+#archivo{position:absolute;opacity:0;width:1px;height:1px}
+.guardar{padding:16px 24px 20px;background:var(--tinta);color:var(--papel);display:grid;gap:12px}
+.guardar :focus-visible{outline-color:var(--sol)}
+.guardar select{color:var(--tinta)}
+.guardar p{margin:0;font-size:14px;min-height:1.45em}
+progress{width:100%;height:8px;accent-color:var(--sol);display:block}
+.enlace{min-height:44px;background:none;border:0;text-decoration:underline;justify-self:start;padding:0}
+.enlace:hover{background:none}
+@media(max-width:800px){
+ body{display:block;height:auto;overflow:visible}
+ #escena{height:52svh;position:sticky;top:0;z-index:1}
+ form{display:block;height:auto}
+ .ajustes{overflow:visible;padding:20px 16px 24px}
+ .guardar{padding:16px}
+ h1{font-size:34px}
+}
+</style>
+</head>
+<body>
+<main id="escena">
+  <canvas id="lienzo" aria-label="Vista previa hecha de letras"></canvas>
+  <button id="lupa" type="button" aria-pressed="false">Ver letras</button>
+</main>
+<form id="panel">
+  <div class="ajustes">
+    <header><h1>ASCIIW</h1><p>Tus fotos y videos, dibujados solo con letras. Nada sale de tu dispositivo.</p></header>
+    <label class="boton">Abrir foto o video<input id="archivo" type="file" accept="image/*,video/*"></label>
+    <div><div class="fila"><label for="columnas">Letras por fila</label><output id="v-columnas"></output></div><input id="columnas" type="range" min="40" max="420" step="4" value="420"></div>
+    <div><label for="juego">Caracteres</label><select id="juego">
+      <option value=".:!|/()1IL7TFJYZXCVU2536P9KOAD8QGHNBR%MW#@">Letras y números</option>
+      <option value="01">Binario</option>
+      <option value="･ｰｦｲｸｺｿﾁﾄﾉﾌﾔﾖﾙﾚﾛﾝﾎﾑ">Katakana</option>
+      <option value="░▒▓█">Bloques</option>
+      <option value="">Los míos</option></select></div>
+    <div id="caja-propios"><label for="propios">Escribe tus caracteres</label><input id="propios" type="text" maxlength="100" value="ANIME*+." autocomplete="off" spellcheck="false"></div>
+    <div class="par">
+      <div><label for="color">Color</label><select id="color"><option value="0">Original</option><option value="1">Uno solo</option></select></div>
+      <div id="caja-tinte"><label for="tinte">Tinta</label><input id="tinte" type="color" value="#ff4d6d"></div>
+    </div>
+    <div class="par">
+      <div><div class="fila"><label for="brillo">Brillo</label><output id="v-brillo"></output></div><input id="brillo" type="range" min="50" max="250" step="5" value="120"></div>
+      <div><div class="fila"><label for="contraste">Contraste</label><output id="v-contraste"></output></div><input id="contraste" type="range" min="50" max="200" step="5" value="110"></div>
+    </div>
+    <div class="par">
+      <div><label for="lluvia">Movimiento</label><select id="lluvia"><option value="1">Lluvia de letras</option><option value="0">Ninguno</option></select></div>
+      <div id="caja-segundos"><label for="segundos">Duración</label><select id="segundos"><option value="5">5 segundos</option><option value="10" selected>10 segundos</option><option value="15">15 segundos</option></select></div>
+    </div>
+    <button id="restaurar" type="button" class="enlace">Restaurar ajustes</button>
+  </div>
+  <div class="guardar">
+    <div><label for="resolucion">Resolución</label><select id="resolucion"><option value="0" selected>Automática, la mejor</option><option value="720">720p, ligera</option><option value="1080">1080p</option><option value="1440">1440p, para celular</option><option value="2160">4K, para PC</option></select></div>
+    <p id="estado" role="status"></p>
+    <progress id="avance" max="1" value="0" hidden aria-label="Avance del video"></progress>
+    <div class="par"><button id="g-imagen" type="button">Guardar imagen</button><button id="g-video" type="button" class="fuerte">Guardar video</button></div>
+    <button id="g-texto" type="button">Copiar como texto</button>
+  </div>
+</form>
+<script>
+{
+const $ = id => document.getElementById(id);
+const FPS = 30, MAX_VIDEO = 60, TW = 40, TH = 60; // TW x TH: tamaño de cada letra en la textura.
+const lienzo = $('lienzo'), escena = $('escena');
+const gl = lienzo.getContext('webgl2', {alpha: false, antialias: false, powerPreference: 'high-performance'});
+const celdas = document.createElement('canvas'), mini = celdas.getContext('2d', {alpha: false});
+const CAMPOS = ['columnas', 'juego', 'propios', 'color', 'tinte', 'brillo', 'contraste', 'lluvia', 'segundos', 'resolucion'];
+
+const VERT = `#version 300 es
+void main(){ gl_Position = vec4(vec2(gl_VertexID % 2, gl_VertexID / 2) * 4. - 1., 0, 1); }`;
+
+// Misma fórmula que ascii.cpp: el hash y la lluvia deben coincidir con el programa de PC.
+const FRAG = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2DArray;
+uniform sampler2D fuente; uniform sampler2DArray letras;
+uniform vec3 medida; uniform vec2 rejilla; uniform vec3 vista, tinta; // medida: ancho, alto y borde inferior de la franja.
+uniform float t, lod, brillo, contraste, piso; uniform int total; uniform bool lluvia, unColor;
+out vec4 salida;
+float azar(int n){ uint x = uint(n) * 2654435769u; x ^= x >> 16; return float((x * 2246822519u) >> 8) / 16777216.; }
+void main(){
+  vec2 uv = vec2(gl_FragCoord.x, medida.z - gl_FragCoord.y) / medida.xy;
+  vec2 p = min(((uv - vista.xy) / vista.z + vista.xy) * rejilla, rejilla - .001);
+  ivec2 c = ivec2(p);
+  vec3 rgb = clamp(((texelFetch(fuente, c, 0).rgb - .5) * contraste + .5) * brillo, 0., 1.);
+  float luz = dot(rgb, vec3(.299, .587, .114));
+  int i = c.y * int(rejilla.x) + c.x;
+  uint h = (uint(i) ^ (uint(i) >> 7)) * 2654435769u;
+  // La variación evita bandas de una misma letra. Con pocos caracteres se notaría como ruido.
+  float ruido = (float(h >> 28) - 8.) / 255. * min(1., float(total) / 20.);
+  int s = min(int(clamp(luz + ruido, 0., .9999) * float(total)), total - 1);
+  vec3 ink = unColor ? tinta * (piso < 1. ? .3 + .7 * luz : luz) : rgb / max(piso, max(rgb.r, max(rgb.g, rgb.b)));
+  if (lluvia) {
+    float fase = fract(float(1 + int(2. * azar(c.x + 77))) * t + azar(c.x + 811) - float(c.y) / (rejilla.y * 1.22));
+    float cola = max(0., 1. - fase * 6.); cola *= cola * min(1., fase * 90.);
+    float punta = max(0., 1. - abs(fase * 70. - 1.));
+    float onda = fract(t - .32 * float(c.x) / rejilla.x - .62 * float(c.y) / rejilla.y);
+    float luzOnda = max(0., 1. - abs(onda * 9. - 4.5));
+    if (punta > .18) s = 1 + int(float(total - 1) * (.38 + .61 * azar(i + 19)));
+    vec3 gota = unColor ? tinta * .45 : vec3(8., 93., 115.) / 255.;
+    ink = ink * (.92 + .23 * luzOnda) + gota * cola + .59 * punta;
+  }
+  salida = vec4(min(ink, 1.) * textureLod(letras, vec3(fract(p), float(s)), lod).r, 1);
+}`;
+
+let turnos = 0, limiteVideo, U, letras = [' '], imagen, video, ancho = 3, alto = 4, nombre = 'ascii';
+let nx = 1, ny = 1, vista = [.5, .5, 1], ocupado = false, cancelado = false, pedido = 0, descargas = null, sucio = true;
+
+const decir = texto => { $('estado').textContent = texto; };
+const numero = id => Number($(id).value);
+
+function programa() {
+  const p = gl.createProgram();
+  for (const [tipo, codigo] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
+    const s = gl.createShader(tipo);
+    gl.shaderSource(s, codigo); gl.compileShader(s); gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error('Sombreador: ' + gl.getProgramInfoLog(p));
+  gl.useProgram(p);
+  U = new Proxy({}, {get: (memo, n) => memo[n] ??= gl.getUniformLocation(p, n)});
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, gl.createTexture());
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  for (const eje of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, eje, gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST);
+  gl.uniform1i(U.letras, 1);
+}
+
+// Dibuja cada carácter una vez y los ordena por la tinta que ocupan, de oscuro a claro.
+function prepararLetras() {
+  const lista = [' ', ...new Set(Array.from($('juego').value || $('propios').value).filter(c => c.trim()))];
+  if (lista.length === 1) lista.push('#');
+  const c = document.createElement('canvas'); c.width = TW; c.height = TH;
+  const g = c.getContext('2d', {willReadFrequently: true});
+  const fuente = n => `700 ${n}px "Cascadia Mono","Lucida Console",Menlo,"Roboto Mono",ui-monospace,monospace`;
+  g.font = fuente(100);
+  const tam = Math.min(TH * 1.04, TW * 100 / Math.max(...lista.map(l => g.measureText(l).width)));
+  g.font = fuente(tam); g.textAlign = 'center'; g.fillStyle = '#fff';
+  const hechas = lista.map(letra => {
+    g.clearRect(0, 0, TW, TH);
+    if ('░▒▓█'.includes(letra)) { g.globalAlpha = ('░▒▓█'.indexOf(letra) + 1) / 4; g.fillRect(1, 1, TW - 2, TH - 2); g.globalAlpha = 1; }
+    else g.fillText(letra, TW / 2, TH * .5 + tam * .35);
+    const px = g.getImageData(0, 0, TW, TH).data, gris = new Uint8Array(TW * TH);
+    let peso = 0;
+    for (let i = 0; i < gris.length; i++) peso += gris[i] = px[i * 4 + 3];
+    return {letra, gris, peso};
+  }).sort((a, b) => a.peso - b.peso);
+  letras = hechas.map(h => h.letra);
+  const datos = new Uint8Array(TW * TH * hechas.length);
+  hechas.forEach((h, i) => datos.set(h.gris, i * TW * TH));
+  gl.activeTexture(gl.TEXTURE1);
+  gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.R8, TW, TH, hechas.length, 0, gl.RED, gl.UNSIGNED_BYTE, datos);
+  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  gl.activeTexture(gl.TEXTURE0);
+}
+
+function cuadricula() {
+  const n = numero('columnas');
+  return [n, Math.max(1, Math.round(n * alto / ancho * TW / TH))];
+}
+
+// Un punto por letra: es todo lo que necesita la GPU, aunque la foto tenga 12 megapíxeles.
+function subirFuente() {
+  [nx, ny] = cuadricula();
+  if (celdas.width !== nx || celdas.height !== ny) { celdas.width = nx; celdas.height = ny; }
+  mini.fillStyle = '#000'; mini.fillRect(0, 0, nx, ny);
+  mini.imageSmoothingQuality = 'high';
+  mini.drawImage(video || imagen, 0, 0, nx, ny);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, celdas);
+}
+
+function dibujar(w, h, t, v) {
+  if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; }
+  pintar(w, h, t, v);
+}
+// Dibuja solo la franja de n filas de píxeles que empieza en desde.
+function pintar(w, h, t, v, desde = 0, n = h) {
+  const tinte = $('tinte').value;
+  gl.viewport(0, 0, w, n);
+  gl.uniform3f(U.medida, w, h, desde + n); gl.uniform2f(U.rejilla, nx, ny); gl.uniform3f(U.vista, ...v);
+  gl.uniform3f(U.tinta, ...[1, 3, 5].map(i => parseInt(tinte.slice(i, i + 2), 16) / 255));
+  gl.uniform1f(U.t, t); gl.uniform1f(U.lod, Math.max(0, Math.log2(TW / (w / nx * v[2]))));
+  gl.uniform1f(U.brillo, numero('brillo') / 100); gl.uniform1f(U.contraste, numero('contraste') / 100);
+  gl.uniform1f(U.piso, letras.length < 10 ? 1 : .49); gl.uniform1i(U.total, letras.length);
+  gl.uniform1i(U.lluvia, numero('lluvia')); gl.uniform1i(U.unColor, numero('color'));
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+function cuadro(ahora) {
+  pedido = 0;
+  if (ocupado || !(video || imagen)) return;
+  const llueve = $('lluvia').value === '1';
+  if (sucio || video) subirFuente();
+  sucio = false;
+  const dpr = Math.min(devicePixelRatio || 1, 2), escala = Math.min(escena.clientWidth / ancho, escena.clientHeight / alto);
+  const cw = ancho * escala, ch = alto * escala, ms = numero('segundos') * 1000;
+  lienzo.style.width = cw + 'px'; lienzo.style.height = ch + 'px';
+  dibujar(Math.max(1, Math.round(cw * dpr)), Math.max(1, Math.round(ch * dpr)), ahora % ms / ms, vista);
+  // Sin movimiento no se vuelve a dibujar: así no gasta batería.
+  if (llueve || video) pedir();
+}
+function pedir() { pedido ||= requestAnimationFrame(cuadro); }
+
+// En automático el video usa la mayor resolución que el dispositivo reproduce fluida, y la imagen la que piden sus letras.
+function salida(deVideo) {
+  const elegida = numero('resolucion'), r = elegida || (deVideo ? limiteVideo || 1440 : 2160);
+  const e = Math.min(r * 16 / 9 / Math.max(ancho, alto), r / Math.min(ancho, alto));
+  if (!elegida && !deVideo) {
+    // Letras de 10 x 15 px, justo la cuarta parte de su textura, o mayores si así la imagen llega a 4K.
+    const [x, y] = cuadricula(), ideal = Math.max(10, 2 * Math.ceil(ancho * e / x / 2));
+    // Desde 4320 px de ancho, Android la reduce a 1/4 saltando píxeles y se ve con grano en una pantalla de 1080.
+    // 50 megapíxeles es lo que hace la cámara de un celular.
+    const tope = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) / x, 4319 / x, Math.sqrt(5e7 / (x * y * 1.5)));
+    const letra = Math.max(2, 2 * Math.floor(Math.min(ideal, tope) / 2));
+    return [x * letra, y * letra * 1.5];
+  }
+  // Con otros tamaños el codificador estira la imagen un par de píxeles y desenfoca las letras.
+  return [ancho, alto].map(n => Math.max(4, 4 * Math.round(n * e / 4)));
+}
+
+function refrescar() {
+  $('v-columnas').value = $('columnas').value;
+  $('v-brillo').value = $('brillo').value + ' %'; $('v-contraste').value = $('contraste').value + ' %';
+  $('caja-propios').hidden = $('juego').value !== '';
+  $('caja-tinte').hidden = $('color').value === '0';
+  $('caja-segundos').hidden = !!video || $('lluvia').value === '0';
+  $('g-video').disabled = !ocupado && !video && $('lluvia').value === '0';
+  if (!ocupado) {
+    const linea = (que, [w, h]) => `${que}: ${w} × ${h}, letras de ${+(w / numero('columnas')).toFixed(1)} px.`, [w] = salida(true);
+    decir(linea('Imagen', salida()) + ($('g-video').disabled ? '' : ' ' + linea('Video', salida(true))
+      + (w / numero('columnas') < 6 ? ` Para leerlas en el video usa ${4 * Math.floor(w / 24)} o menos.` : '')
+      + (numero('resolucion') > limiteVideo ? ` Este dispositivo solo reproduce fluido hasta ${limiteVideo}p.` : '')));
+  }
+  sucio = true; pedir();
+}
+
+// Por encima de este tamaño el dispositivo no usa su chip de video: crea lento y reproduce a tirones.
+async function medirVideo() {
+  for (const r of [2160, 1440, 1080]) {
+    const d = await navigator.mediaCapabilities.decodingInfo({type: 'file', video: {contentType: 'video/mp4; codecs="avc1.640033"', width: r * 16 / 9, height: r, bitrate: 3e7, framerate: FPS}});
+    if (d.powerEfficient) { limiteVideo = r; return refrescar(); }
+  }
+}
+
+function mostrar(fuente, w, h, titulo) {
+  if (video) { video.pause(); URL.revokeObjectURL(video.src); }
+  imagen?.close?.();
+  const esVideo = fuente instanceof HTMLVideoElement;
+  video = esVideo ? fuente : null; imagen = esVideo ? null : fuente;
+  ancho = w; alto = h; nombre = titulo; acercar(false); refrescar();
+}
+
+// Sin argumento lee el último archivo. Con uno lo guarda, y con null lo olvida.
+function memoria(archivo) {
+  return new Promise((ok, mal) => {
+    const base = indexedDB.open('asciiw');
+    base.onupgradeneeded = () => base.result.createObjectStore('archivos');
+    base.onerror = () => mal(base.error);
+    base.onsuccess = () => {
+      const t = base.result.transaction('archivos', archivo === undefined ? 'readonly' : 'readwrite'), s = t.objectStore('archivos');
+      const p = archivo === undefined ? s.get('ultimo') : s.put(archivo, 'ultimo');
+      t.oncomplete = () => { base.result.close(); ok(p.result); };
+      t.onabort = () => { base.result.close(); mal(t.error); };
+    };
+  });
+}
+
+async function recordar(archivo) {
+  const turno = ++turnos, PARTE = 8 << 20, partes = [];
+  try {
+    // Android solo presta el archivo mientras la app sigue abierta. Se copia por partes para no llenar la memoria.
+    for (let i = 0; i < archivo.size; i += PARTE) partes.push(new Blob([await archivo.slice(i, i + PARTE).arrayBuffer()]));
+    if (turno === turnos) await memoria(new File(partes, archivo.name, {type: archivo.type}));
+  } catch {
+    // Sin espacio es mejor no recordar nada que volver con una foto anterior.
+    if (turno === turnos) memoria(null).catch(() => {});
+  }
+}
+
+async function empezar() {
+  let previo;
+  try {
+    // Si la vez anterior la página se cerró sola al abrir el archivo, esta vez no se insiste.
+    if (localStorage.getItem('asciiw-abriendo')) localStorage.removeItem('asciiw-abriendo');
+    else {
+      localStorage.setItem('asciiw-abriendo', '1');
+      previo = await Promise.race([memoria(), new Promise(r => setTimeout(r, 2000))]);
+    }
+  } catch { /* Sin almacenamiento no hay nada que recuperar. */ }
+  if (imagen || video) return;
+  if (!(previo && await abrir(previo, false))) ejemplo();
+  requestAnimationFrame(() => requestAnimationFrame(() => { try { localStorage.removeItem('asciiw-abriendo'); } catch { /* Igual. */ } }));
+}
+
+async function abrir(archivo, nuevo = true) {
+  if (!archivo || ocupado) return;
+  decir('Abriendo…');
+  const titulo = archivo.name.replace(/\.[^.]*$/, '') || 'ascii';
+  try {
+    if (archivo.type.startsWith('video/')) {
+      const v = Object.assign(document.createElement('video'), {muted: true, loop: true, playsInline: true, src: URL.createObjectURL(archivo)});
+      await new Promise((ok, mal) => { v.onloadeddata = ok; v.onerror = mal; v.load(); });
+      if (!v.videoWidth) throw Error('sin imagen');
+      mostrar(v, v.videoWidth, v.videoHeight, titulo);
+      v.play().catch(() => {});
+    } else {
+      const b = await createImageBitmap(archivo);
+      mostrar(b, b.width, b.height, titulo);
+    }
+    if (nuevo) recordar(archivo);
+    return true;
+  } catch {
+    decir('No se pudo abrir ese archivo. Prueba con JPG, PNG, WebP o MP4.');
+  }
+}
+
+async function guardar(blob, extension) {
+  const archivo = `${nombre}_ascii.${extension}`;
+  if (window.Android) { // Dentro de la app: pasa el archivo a la Galería por partes para no llenar la memoria.
+    const PARTE = 3 << 19;
+    let bien = Android.abrir(archivo, blob.type);
+    for (let i = 0; bien && i < blob.size; i += PARTE) {
+      const url = await new Promise(ok => { const l = new FileReader(); l.onload = () => ok(l.result); l.readAsDataURL(blob.slice(i, i + PARTE)); });
+      bien = Android.escribir(url.slice(url.indexOf(',') + 1));
+    }
+    bien = Android.cerrar(bien) && bien;
+    return decir(bien ? 'Guardado en la Galería, álbum ASCIIW.' : 'No se pudo guardar. Revisa el espacio libre.');
+  }
+  if (window.claude?.use) {
+    descargas ||= await claude.use('downloads');
+    if (!descargas) return decir('Esta vista no permite guardar archivos. Abre la página en el navegador.');
+    try { await descargas.save({filename: archivo, data: blob}); decir(`Guardado: ${archivo}`); }
+    catch (e) {
+      decir(e.code === 'declined' ? 'No se guardó.' : e.code === 'too_large' ? 'El archivo es demasiado grande. Baja la resolución.'
+        : 'No se pudo guardar aquí. Abre la página en el navegador.');
+    }
+    return;
+  }
+  const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(blob), download: archivo});
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  decir(`Guardado: ${archivo}`);
+}
+
+function bloquear(si, conVideo = false) {
+  ocupado = si;
+  window.Android?.trabajo(si ? 0 : -1); // La app sigue trabajando aunque se salga de ella.
+  for (const e of $('panel').elements) e.disabled = si && !(conVideo && e.id === 'g-video');
+  $('g-video').textContent = si && conVideo ? 'Cancelar' : 'Guardar video';
+  $('avance').hidden = !(si && conVideo); $('avance').value = 0;
+}
+
+const CRC = Uint32Array.from({length: 256}, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? n >>> 1 ^ 0xEDB88320 : n >>> 1; return n; });
+function trozoPng(tipo, datos) {
+  const t = new Uint8Array(datos.length + 12), v = new DataView(t.buffer);
+  v.setUint32(0, datos.length); t.set(Array.from(tipo, c => c.charCodeAt()), 4); t.set(datos, 8);
+  let c = -1;
+  for (let i = 4; i < datos.length + 8; i++) c = c >>> 8 ^ CRC[(c ^ t[i]) & 255];
+  v.setUint32(datos.length + 8, ~c);
+  return t;
+}
+
+// Se dibuja y se comprime por franjas: entera, una imagen de 40 megapíxeles no cabe en la memoria de muchos celulares.
+async function crearPng(w, h, momento) {
+  if (!window.CompressionStream) throw Error('Este navegador no crea la imagen. Actualízalo o usa Chrome.');
+  const FILAS = 256, px = new Uint8Array(w * FILAS * 4), cabeza = new Uint8Array(13), v = new DataView(cabeza.buffer);
+  v.setUint32(0, w); v.setUint32(4, h); cabeza.set([8, 2], 8); // 8 bits por canal, RGB.
+  const partes = [Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10), trozoPng('IHDR', cabeza)];
+  const zlib = new CompressionStream('deflate'), entrada = zlib.writable.getWriter(), lector = zlib.readable.getReader();
+  const comprimido = (async () => { for (let r; !(r = await lector.read()).done;) partes.push(trozoPng('IDAT', r.value)); })();
+  const marco = gl.createFramebuffer(), memoriaGpu = gl.createRenderbuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, marco); gl.bindRenderbuffer(gl.RENDERBUFFER, memoriaGpu);
+  try {
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, w, FILAS);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, memoriaGpu);
+    for (let y = 0; y < h; y += FILAS) {
+      const n = Math.min(FILAS, h - y), filas = new Uint8Array((w * 3 + 1) * n);
+      pintar(w, h, momento, [.5, .5, 1], y, n);
+      gl.readPixels(0, 0, w, n, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      if (gl.getError() || gl.isContextLost()) throw Error('Este dispositivo no admite esa resolución. Elige una menor.');
+      // WebGL entrega primero la fila de abajo. Cada fila del PNG empieza con un 0: sin filtro.
+      for (let f = n - 1, k = 0; f >= 0; f--) {
+        k++;
+        for (let i = f * w * 4, fin = i + w * 4; i < fin; i += 4) { filas[k++] = px[i]; filas[k++] = px[i + 1]; filas[k++] = px[i + 2]; }
+      }
+      await entrada.write(filas); await respiro();
+    }
+    await entrada.close(); await comprimido;
+  } finally { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(marco); gl.deleteRenderbuffer(memoriaGpu); }
+  partes.push(trozoPng('IEND', []));
+  return new Blob(partes, {type: 'image/png'});
+}
+
+async function guardarImagen() {
+  bloquear(true); decir('Creando imagen…');
+  try {
+    subirFuente();
+    await guardar(await crearPng(...salida(), performance.now() % 10000 / 10000), 'png');
+  } catch (e) { decir(e.message); }
+  finally { const m = $('estado').textContent; bloquear(false); refrescar(); decir(m); }
+}
+
+// setTimeout se frena a una vez por segundo cuando la página no se ve. Un mensaje, no.
+const canal = new MessageChannel();
+const respiro = () => new Promise(r => { canal.port1.onmessage = r; canal.port2.postMessage(0); });
+
+function cargarMuxer() {
+  if (window.Mp4Muxer) return;
+  return new Promise((ok, mal) => {
+    document.head.append(Object.assign(document.createElement('script'), {src: 'mp4-muxer.js', onload: ok, onerror: () => mal(Error('No se pudo cargar el creador de video. Revisa la conexión.'))}));
+  });
+}
+
+async function elegirCodec(base) {
+  const h264 = ['avc1.640033', 'avc1.4d0033', 'avc1.420033', 'avc1.640028', 'avc1.42e028'].map(codec => ({codec, avc: {format: 'avc'}}));
+  // En Windows, con el equipo cargado, el chip de video devuelve cuadros con zonas negras. Por software salen bien.
+  const seguros = navigator.userAgent.includes('Windows') ? h264.map(c => ({...c, hardwareAcceleration: 'prefer-software'})) : [];
+  for (const c of [...seguros, ...h264, {codec: 'vp09.00.51.08'}]) {
+    const config = {...base, ...c};
+    if ((await VideoEncoder.isConfigSupported(config).catch(() => null))?.supported) return config;
+  }
+  throw Error('Este dispositivo no crea video a esa resolución. Elige una menor.');
+}
+
+// Chrome avisa que llegó al instante pedido un poco antes de tener ese cuadro. Se reconoce porque sigue el anterior.
+const marca = () => { try { const f = new VideoFrame(video), t = f.timestamp; f.close(); return t; } catch { return NaN; } };
+
+async function irA(segundo, anterior) {
+  await new Promise((ok, mal) => { video.onseeked = ok; video.onerror = () => mal(Error('El video está dañado.')); video.currentTime = segundo; });
+  // Un video de menos cuadros por segundo repite de verdad: por eso la espera es corta.
+  for (let n = 0; n < 5 && !document.hidden && marca() === anterior; n++) await new Promise(r => setTimeout(r, 10));
+  return marca();
+}
+
+async function guardarVideo() {
+  if (ocupado) { cancelado = true; return; }
+  if (!window.VideoEncoder) return decir('Este navegador no crea videos. Usa Chrome, Edge o Safari actualizados.');
+  cancelado = false; bloquear(true, true);
+  decir(window.Android ? 'Creando video. Puedes salir de la app: seguirá trabajando.' : 'Creando video. Deja esta página abierta.');
+  window.Android?.avisos();
+  let codificador, fallo, avisar = () => {};
+  const pantalla = await navigator.wakeLock?.request('screen').catch(() => null);
+  try {
+    await cargarMuxer();
+    const [w, h] = salida(true);
+    let duracion = numero('segundos');
+    if (video) {
+      if (!Number.isFinite(video.duration)) throw Error('Ese video no indica su duración. Conviértelo a MP4 primero.');
+      video.pause();
+      // shortcut: 60 s como máximo porque el MP4 se arma en memoria, cambiar a escritura por partes si hace falta más.
+      duracion = Math.min(video.duration, MAX_VIDEO);
+    }
+    const total = Math.max(1, Math.round(duracion * FPS)), vuelta = video ? 10 * FPS : total;
+    const config = await elegirCodec({width: w, height: h, framerate: FPS, bitrate: Math.min(50e6, w * h * FPS * .28)});
+    const destino = new Mp4Muxer.ArrayBufferTarget();
+    const muxer = new Mp4Muxer.Muxer({target: destino, fastStart: 'in-memory', video: {codec: config.codec[0] === 'a' ? 'avc' : 'vp9', width: w, height: h, frameRate: FPS}});
+    codificador = new VideoEncoder({output: (c, m) => muxer.addVideoChunk(c, m), error: e => { fallo = e; avisar(); }});
+    codificador.ondequeue = () => avisar();
+    codificador.configure(config);
+    subirFuente();
+    let cuadroFuente = video && marca();
+    for (let i = 0; i < total && !cancelado; i++) {
+      if (video) {
+        cuadroFuente = await irA(Math.min((i + .5) / FPS, video.duration), cuadroFuente);
+        subirFuente();
+      }
+      dibujar(w, h, i % vuelta / vuelta, [.5, .5, 1]);
+      if (gl.isContextLost() || gl.drawingBufferWidth !== w) throw Error('Este dispositivo no admite esa resolución. Elige una menor.');
+      const f = new VideoFrame(lienzo, {timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS)});
+      codificador.encode(f, {keyFrame: i % (FPS * 2) === 0}); f.close();
+      // Una cola corta mantiene baja la memoria del celular.
+      await respiro();
+      while (codificador.encodeQueueSize > 3 && !fallo) await new Promise(r => { avisar = r; setTimeout(r, 50); });
+      if (fallo) throw Error('El dispositivo no pudo crear el video. Elige una resolución menor.');
+      $('avance').value = (i + 1) / total;
+      if (i % FPS === FPS - 1) window.Android?.trabajo(Math.round(100 * (i + 1) / total));
+    }
+    if (cancelado) throw Error('Video cancelado.');
+    await codificador.flush(); muxer.finalize();
+    await guardar(new Blob([destino.buffer], {type: 'video/mp4'}), 'mp4');
+    if (video && video.duration > MAX_VIDEO) decir(`Se guardaron los primeros ${MAX_VIDEO} segundos.`);
+  } catch (e) { decir(e.message); }
+  finally {
+    if (codificador && codificador.state !== 'closed') codificador.close();
+    pantalla?.release();
+    const m = $('estado').textContent; bloquear(false); refrescar(); decir(m);
+    video?.play().catch(() => {});
+  }
+}
+
+function comoTexto() {
+  subirFuente();
+  const px = mini.getImageData(0, 0, nx, ny).data, b = numero('brillo') / 100, k = numero('contraste') / 100;
+  const nivel = v => Math.min(1, Math.max(0, ((v / 255 - .5) * k + .5) * b));
+  let texto = '';
+  for (let i = 0; i < nx * ny; i++) {
+    const luz = .299 * nivel(px[i * 4]) + .587 * nivel(px[i * 4 + 1]) + .114 * nivel(px[i * 4 + 2]);
+    texto += letras[Math.min(letras.length - 1, Math.floor(luz * letras.length))];
+    if ((i + 1) % nx === 0) texto += '\n';
+  }
+  return texto;
+}
+
+// Fuera del dibujo solo hay negro.
+const dentro = n => Math.min(1, Math.max(0, n));
+
+function acercar(si, x = .5, y = .5) {
+  vista = si ? [dentro(x), dentro(y), 6] : [.5, .5, 1];
+  lienzo.classList.toggle('cerca', si);
+  $('lupa').setAttribute('aria-pressed', si); $('lupa').textContent = si ? 'Ver completa' : 'Ver letras';
+  pedir();
+}
+const punto = e => { const r = lienzo.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+
+// Escena propia para que la página abra con algo vivo, sin usar imágenes de nadie.
+function ejemplo() {
+  const c = document.createElement('canvas'), W = c.width = 900, H = c.height = 1200, g = c.getContext('2d');
+  const cielo = g.createLinearGradient(0, 0, 0, 850);
+  cielo.addColorStop(0, '#0b1250'); cielo.addColorStop(.55, '#a11a6b'); cielo.addColorStop(1, '#ff7a3c');
+  g.fillStyle = cielo; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#fff1c4'; g.beginPath(); g.arc(450, 470, 215, 0, 7); g.fill();
+  const forma = (color, ...p) => { g.fillStyle = color; g.beginPath(); p.forEach(([x, y]) => g.lineTo(x, y)); g.fill(); };
+  forma('#33205f', [0, 850], [0, 760], [330, 560], [400, 505], [500, 505], [570, 560], [900, 770], [900, 850]);
+  forma('#f4ecff', [330, 560], [400, 505], [500, 505], [570, 560], [525, 585], [490, 555], [450, 600], [410, 555], [375, 588]);
+  g.fillStyle = '#140b3a'; g.fillRect(0, 850, W, 350);
+  for (let y = 862, i = 0; y < H; y += 17, i++) {
+    const a = 210 - i * 6 + 45 * Math.sin(i * 1.9);
+    g.fillStyle = i % 2 ? '#ffb45e' : '#ff5f57'; g.fillRect(450 - a, y, a * 2, 6);
+  }
+  const rojo = '#f0202c';
+  forma(rojo, [130, 400], [450, 425], [770, 400], [790, 455], [450, 478], [110, 455]);
+  forma('#1b0b1e', [115, 385], [450, 412], [785, 385], [775, 405], [450, 430], [125, 405]);
+  g.fillStyle = rojo; g.fillRect(190, 545, 520, 38); g.fillRect(425, 470, 50, 80);
+  forma(rojo, [245, 465], [300, 465], [285, 1010], [215, 1010]); forma(rojo, [600, 465], [655, 465], [685, 1010], [615, 1010]);
+  forma('#1b0b1e', [208, 960], [292, 960], [294, 1015], [204, 1015]); forma('#1b0b1e', [608, 960], [692, 960], [696, 1015], [606, 1015]);
+  g.strokeStyle = '#2a0f22'; g.lineCap = 'round';
+  for (const [a, b, d, e, f, k, l] of [[900, 60, 700, 150, 480, 120, 22], [760, 118, 650, 210, 560, 270, 12], [0, 190, 120, 230, 230, 330, 16]]) { g.lineWidth = l; g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(d, e, f, k); g.stroke(); }
+  let n = 7; const r = () => (n = n * 16807 % 2147483647) / 2147483647;
+  for (const [x, y, dx, dy, cuantos] of [[690, 120, 230, 85, 90], [590, 240, 90, 50, 26], [110, 240, 140, 90, 44], [450, 700, 440, 420, 26]])
+    for (let i = 0; i < cuantos; i++) { g.fillStyle = ['#ffd3e6', '#ff8fbd', '#fff'][i % 3]; g.beginPath(); g.ellipse(x + (r() * 2 - 1) * dx, y + (r() * 2 - 1) * dy, 7 + r() * 13, 6 + r() * 7, r() * 3, 0, 7); g.fill(); }
+  mostrar(c, W, H, 'torii');
+}
+
+const inicial = Object.fromEntries(CAMPOS.map(id => [id, $(id).value]));
+function poner(valores) {
+  for (const id of CAMPOS) if (typeof valores[id] === 'string') {
+    $(id).value = valores[id];
+    if (!$(id).value && id !== 'juego') $(id).value = inicial[id];
+    if ($(id).selectedIndex === -1) $(id).value = inicial[id];
+  }
+}
+try {
+  const guardados = JSON.parse(localStorage.getItem('asciiw') || '{}');
+  // Hasta la versión 1.1 las barras se movían solas al bajar por el panel: esos valores no son de fiar.
+  if (!guardados.version) for (const id of ['columnas', 'brillo', 'contraste', 'resolucion']) delete guardados[id];
+  poner(guardados);
+} catch { /* Sin almacenamiento se usan los valores iniciales. */ }
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('lluvia').value = '0';
+
+if (!gl) decir('Este navegador no tiene WebGL 2. Actualízalo o usa Chrome.');
+else {
+  programa(); prepararLetras(); empezar();
+  medirVideo().catch(() => {}); // Sin este dato no se avisa de nada.
+  $('panel').addEventListener('submit', e => e.preventDefault());
+  $('panel').addEventListener('input', e => {
+    if (!CAMPOS.includes(e.target.id)) return;
+    if (['juego', 'propios'].includes(e.target.id)) prepararLetras();
+    refrescar();
+    try { localStorage.setItem('asciiw', JSON.stringify(Object.fromEntries([['version', 2], ...CAMPOS.map(id => [id, $(id).value])]))); } catch { /* Solo se pierde el recuerdo. */ }
+  });
+  // En el celular, tocar una barra la mueve aunque solo se quiera bajar por el panel. Si el gesto era bajar, vuelve a su sitio.
+  $('panel').addEventListener('pointerdown', e => { e.target.previo = e.target.value; });
+  $('panel').addEventListener('pointercancel', e => {
+    if (e.target.type === 'range') { e.target.value = e.target.previo; e.target.dispatchEvent(new Event('input', {bubbles: true})); }
+  });
+  $('restaurar').addEventListener('click', () => { poner(inicial); prepararLetras(); refrescar(); try { localStorage.removeItem('asciiw'); } catch { /* Igual. */ } });
+  $('archivo').addEventListener('change', e => { abrir(e.target.files[0]); e.target.value = ''; });
+  $('g-imagen').addEventListener('click', guardarImagen);
+  $('g-video').addEventListener('click', guardarVideo);
+  $('g-texto').addEventListener('click', () => (window.Android ? Promise.resolve(Android.copiar(comoTexto())) : navigator.clipboard.writeText(comoTexto())).then(() => decir('Texto copiado. Pégalo con una fuente monoespaciada.'), () => decir('El navegador no permitió copiar.')));
+  $('lupa').addEventListener('click', () => acercar(vista[2] === 1));
+  lienzo.addEventListener('click', e => acercar(vista[2] === 1, ...punto(e)));
+  let dedo = null;
+  lienzo.addEventListener('pointerdown', e => { if (e.isPrimary) dedo = punto(e); });
+  lienzo.addEventListener('pointermove', e => {
+    if (vista[2] === 1 || !e.isPrimary) return;
+    const p = punto(e), z = vista[2];
+    // El ratón señala la zona. El dedo arrastra la imagen, porque si la señalara la taparía.
+    vista = [0, 1].map(i => dentro(e.pointerType === 'mouse' || !dedo ? p[i] : vista[i] - (p[i] - dedo[i]) / (z - 1))).concat(z);
+    dedo = p; pedir();
+  });
+  addEventListener('dragover', e => { e.preventDefault(); escena.classList.add('soltar'); });
+  addEventListener('dragleave', e => { if (!e.relatedTarget) escena.classList.remove('soltar'); });
+  addEventListener('drop', e => { e.preventDefault(); escena.classList.remove('soltar'); abrir(e.dataTransfer.files[0]); });
+  addEventListener('paste', e => abrir(e.clipboardData.files[0]));
+  lienzo.addEventListener('webglcontextlost', e => e.preventDefault());
+  lienzo.addEventListener('webglcontextrestored', () => { programa(); prepararLetras(); refrescar(); });
+  const tamano = new ResizeObserver(pedir); tamano.observe(escena);
+}
+}
+</script>
+</body>
+</html>
