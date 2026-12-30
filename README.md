@@ -8,7 +8,7 @@
 [![Android](https://img.shields.io/badge/Android-10%2B-3ddc84?logo=android&logoColor=white)](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW.apk)
 [![Descargas](https://img.shields.io/github/downloads/gamurigm/ASCIIW/total?label=descargas&color=dc2447)](https://github.com/gamurigm/ASCIIW/releases)
 
-[**Android**](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW.apk) · [**Web**](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW-web.zip) · [**En línea**](https://asciiw.vercel.app/) · [Terminal](#terminal) · [Desarrollo](docs/desarrollo.md)
+[**Android**](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW.apk) · [**En línea**](https://asciiw.vercel.app/) · [Terminal](#terminal) · [Desarrollo](docs/desarrollo.md)
 
 ![Cuatro escenas hechas con letras: La Gioconda se descifra, un destello cruza el cielo, la noche estrellada salta al hiperespacio y El grito se vuelve ceniza](docs/galeria/portada.webp)
 
