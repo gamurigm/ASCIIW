@@ -8,7 +8,7 @@
 [![Android](https://img.shields.io/badge/Android-10%2B-3ddc84?logo=android&logoColor=white)](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW.apk)
 [![Descargas](https://img.shields.io/github/downloads/gamurigm/ASCIIW/total?label=descargas&color=dc2447)](https://github.com/gamurigm/ASCIIW/releases)
 
-[**Android**](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW.apk) · [**Web**](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW-web.zip) · [Windows](#windows) · [Desarrollo](docs/desarrollo.md)
+[**Android**](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW.apk) · [**Web**](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW-web.zip) · [Terminal](#terminal) · [Desarrollo](docs/desarrollo.md)
 
 ![Cuatro escenas hechas con letras: La Gioconda se descifra, un destello cruza el cielo, la noche estrellada salta al hiperespacio y El grito se vuelve ceniza](docs/galeria/portada.webp)
 
@@ -52,19 +52,28 @@ Instala [ASCIIW.apk](https://github.com/gamurigm/ASCIIW/releases/latest/download
 
 ### Web
 
-Descomprime [ASCIIW-web.zip](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW-web.zip) y abre `index.html`. No necesita servidor.
+Descomprime [ASCIIW-web.zip](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW-web.zip) y abre `index.html` en Chrome, en Windows, Linux o macOS. No necesita servidor.
 
-### Windows
+### Terminal
 
-Convierte archivos sin abrir el editor y sin efectos. Requiere Python 3.10, FFmpeg y las herramientas de C++ de Visual Studio. Ejecuta `compilar.cmd` una vez y arrastra un archivo sobre `convertir.cmd`, o usa la terminal:
+Una herramienta simple para convertir archivos sin abrir el editor y sin sus efectos. Requiere Python 3.10, FFmpeg y un compilador de C++ (en Windows, el de Visual Studio).
+
+En Windows, ejecuta `compilar.cmd` una vez y arrastra un archivo sobre `convertir.cmd`, o escribe:
 
 ```powershell
 .\convertir.cmd "retrato.jpg" --columnas 90
 .\live.cmd "paisaje.png" --segundos 12 --resolucion 1440
 ```
 
+En Linux y macOS:
+
+```sh
+./convertir.sh "retrato.jpg" --columnas 90
+./convertir.sh "paisaje.png" --animar --segundos 12 --resolucion 1440
+```
+
 > [!NOTE]
-> Los MP4 se guardan sin audio. En Android y la web duran hasta 60 segundos.
+> Los MP4 se guardan sin audio. En Android y la web duran hasta 10 minutos.
 
 ## Desarrollo
 
@@ -78,6 +87,6 @@ La [guía de desarrollo](docs/desarrollo.md) explica la estructura, cómo añadi
 
 ## Créditos
 
-[Mediabunny](https://github.com/Vanilagy/mediabunny) ([MPL 2.0](web/MPL-2.0.txt)) y [mp4-muxer](web/mp4-muxer.js) (MIT), de Vanilagy. Fuentes [Dela Gothic One](web/fuentes/OFL-delagothicone.txt) y [Zen Kaku Gothic New](web/fuentes/OFL-zenkakugothicnew.txt) (OFL).
+[Mediabunny](https://github.com/Vanilagy/mediabunny) ([MPL 2.0](web/MPL-2.0.txt)), de Vanilagy. Fuentes [Dela Gothic One](web/fuentes/OFL-delagothicone.txt) y [Zen Kaku Gothic New](web/fuentes/OFL-zenkakugothicnew.txt) (OFL).
 
 La galería usa obras de dominio público de Leonardo da Vinci, Munch, Vermeer, Friedrich, Van Gogh y Hokusai, tomadas de Wikimedia Commons.
