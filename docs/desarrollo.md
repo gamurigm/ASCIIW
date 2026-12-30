@@ -108,10 +108,10 @@ npm run build
 node pruebas/comparar.cjs v1.8.0
 ```
 
-Para publicar, sube `versionCode` y `versionName` en [AndroidManifest.xml](../android/AndroidManifest.xml), haz push a `main` y espera a que pasen las pruebas. Después:
+Para publicar, sube `versionCode` y `versionName` en [AndroidManifest.xml](../android/AndroidManifest.xml) y `version` en [Cargo.toml](../src-tauri/Cargo.toml), haz push a `main` y espera a que pasen las pruebas. Después:
 
 ```powershell
 pwsh -File publicar.ps1 -Titulo 'Videos largos' -Notas notas.md
 ```
 
-Compila a partir del commit, comprueba la firma y sube el APK, el ZIP de la web y sus SHA-256. Se ejecuta en la PC para que la clave de firma no salga de ella. Con `-Ensayo` hace todo menos publicar.
+Compila a partir del commit, comprueba la firma y sube el APK, el instalador de Windows, el ZIP de la web y sus SHA-256. Se ejecuta en la PC para que la clave de firma no salga de ella. Con `-Ensayo` hace todo menos publicar.

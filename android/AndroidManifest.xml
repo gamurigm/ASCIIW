@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="local.asciiw.app" android:versionCode="10" android:versionName="1.9">
+    package="local.asciiw.app" android:versionCode="11" android:versionName="1.10">
     <!-- 34 evita que Android 15 y posteriores dibujen la app debajo de la barra de estado. -->
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />
     <!-- Solo para terminar un video en segundo plano. No hay permiso de internet. -->

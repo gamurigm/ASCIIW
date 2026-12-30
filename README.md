@@ -64,7 +64,7 @@ Para instalar la **PWA** desde el proyecto, ejecuta `npm run pwa` y abre [ASCIIW
 
 ### Windows
 
-Ejecuta el instalador `ASCIIW_1.9.0_x64-setup.exe` y abre **ASCIIW** desde Inicio. Incluye el editor y usa WebView2. Si falta ese componente, el instalador necesita Internet para descargarlo.
+Ejecuta [ASCIIW-setup.exe](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW-setup.exe) y abre **ASCIIW** desde Inicio. Incluye el editor y usa WebView2. Si falta ese componente, el instalador necesita Internet para descargarlo.
 
 ### Terminal
 
