@@ -1,5 +1,5 @@
 import { COMPLETA, type Zona } from '../motor/motor';
-import { $ } from './controles';
+import { $, numero } from './controles';
 import type { Dibujo } from './dibujo';
 
 const AUMENTO = 6;
@@ -10,7 +10,8 @@ const dentro = (n: number) => Math.min(1, Math.max(0, n));
 export function crearVista(dibujo: Dibujo) {
   const lienzo = $('lienzo'),
     escena = $('escena'),
-    lupa = $('lupa');
+    lupa = $('lupa'),
+    pinceles = $('pinceles');
   let zona = COMPLETA,
     pedido = 0,
     sucio = true,
@@ -44,7 +45,7 @@ export function crearVista(dibujo: Dibujo) {
     zona = si ? [dentro(x), dentro(y), AUMENTO] : COMPLETA;
     lienzo.classList.toggle('cerca', si);
     lupa.setAttribute('aria-pressed', String(si));
-    lupa.textContent = si ? 'Ver completa' : 'Ver letras';
+    $('accion-lupa').textContent = si ? 'Ver completa' : 'Ver letras';
     pedir();
   }
   const cerca = () => zona[2] !== 1;
@@ -53,14 +54,79 @@ export function crearVista(dibujo: Dibujo) {
     return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
   };
 
+  function refrescar() {
+    sucio = true;
+    $('pintar').disabled = pausada || !dibujo.medio;
+    $('deshacer').disabled = !dibujo.pintura.puedeDeshacer;
+    $('limpiar').disabled = !dibujo.pintura.capa;
+    pedir();
+  }
+
+  let trazo: ((x: number, y: number) => void) | undefined;
+  const brocha = () => pinceles.querySelector<HTMLInputElement>('input[name="brocha"]:checked')!;
+  function pintar(si: boolean) {
+    trazo = undefined;
+    pinceles.hidden = !si;
+    $('panel').inert = si;
+    $('taller').classList.toggle('pintando', si);
+    const foco = si ? brocha() : $('pintar');
+    foco.focus({ preventScroll: true });
+  }
+  $('pintar').addEventListener('click', () => pintar(true));
+  $('listo').addEventListener('click', () => pintar(false));
+  $('deshacer').addEventListener('click', () => {
+    trazo = undefined;
+    dibujo.pintura.deshacer();
+    refrescar();
+  });
+  $('limpiar').addEventListener('click', () => {
+    trazo = undefined;
+    dibujo.pintura.limpiar();
+    refrescar();
+  });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !pinceles.hidden) pintar(false);
+  });
+  function marcar(e: PointerEvent) {
+    if (!trazo || !lienzo.hasPointerCapture(e.pointerId)) return;
+    const [x, y] = punto(e);
+    // Misma transformación de la lupa que en el sombreador.
+    const coord = (p: number, centro: number) => centro + (dentro(p) - centro) / zona[2];
+    trazo(coord(x, zona[0]), coord(y, zona[1]));
+    refrescar();
+  }
+
   lupa.addEventListener('click', () => acercar(!cerca()));
-  lienzo.addEventListener('click', (e) => acercar(!cerca(), ...punto(e)));
+  lienzo.addEventListener('click', (e) => {
+    if (pinceles.hidden) acercar(!cerca(), ...punto(e));
+  });
   let dedo: [number, number] | null = null;
   lienzo.addEventListener('pointerdown', (e) => {
-    if (e.isPrimary) dedo = punto(e);
+    if (!e.isPrimary || e.button !== 0) return;
+    if (pinceles.hidden) {
+      dedo = punto(e);
+      return;
+    }
+    if (!dibujo.medio || pausada) return;
+    lienzo.setPointerCapture(e.pointerId);
+    const { ancho, alto } = dibujo.medio;
+    trazo = dibujo.pintura.empezar(
+      ancho,
+      alto,
+      dibujo.ajustes.columnas,
+      brocha().value,
+      numero('grosor') / (lienzo.getBoundingClientRect().width * zona[2]),
+      $('espejo').checked,
+    );
+    marcar(e);
+  });
+  lienzo.addEventListener('lostpointercapture', (e) => {
+    if (e.isPrimary) trazo = undefined;
   });
   lienzo.addEventListener('pointermove', (e) => {
-    if (!cerca() || !e.isPrimary) return;
+    if (!e.isPrimary) return;
+    if (!pinceles.hidden) return marcar(e);
+    if (!cerca()) return;
     const p = punto(e),
       z = zona as Zona;
     // El ratón señala la zona. El dedo arrastra la imagen, porque si la señalara la taparía.
@@ -75,13 +141,11 @@ export function crearVista(dibujo: Dibujo) {
   return {
     acercar,
     /** Vuelve a tomar los colores y dibuja. */
-    refrescar() {
-      sucio = true;
-      pedir();
-    },
+    refrescar,
     /** Mientras se exporta, el lienzo es del video. */
     pausar(si: boolean) {
       pausada = si;
+      $('pintar').disabled = si;
     },
   };
 }

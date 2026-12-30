@@ -17,3 +17,5 @@
 __pycache__/
 .ruff_cache/
 node_modules/
+/src-tauri/target/
+/src-tauri/gen/

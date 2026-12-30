@@ -1,0 +1,32 @@
+{
+  "productName": "ASCIIW",
+  "identifier": "local.asciiw.app",
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../web"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "ASCIIW",
+        "width": 1200,
+        "height": 840,
+        "minWidth": 360,
+        "minHeight": 480,
+        "dragDropEnabled": false,
+        "useHttpsScheme": true
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "windows": {
+      "nsis": {
+        "languages": ["Spanish"],
+        "installMode": "currentUser"
+      }
+    }
+  }
+}

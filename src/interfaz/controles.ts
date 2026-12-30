@@ -3,6 +3,10 @@ interface Controles {
   panel: HTMLFormElement;
   avance: HTMLProgressElement;
   archivo: HTMLInputElement;
+  pintar: HTMLButtonElement;
+  deshacer: HTMLButtonElement;
+  limpiar: HTMLButtonElement;
+  espejo: HTMLInputElement;
   lluvia: HTMLSelectElement;
   'g-video': HTMLButtonElement;
 }
