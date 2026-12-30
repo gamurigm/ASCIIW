@@ -60,6 +60,10 @@ function comprobarDuracion(archivo, segundos) {
     return f;
   };
   await p.setInputFiles('#archivo', path.join(dir, 'foto.png'));
+  assert.equal(await p.inputValue('#columnas'), '528');
+  await poner('#columnas', '840');
+  await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('3360 × 5040, 840 letras por fila'));
+  await poner('#columnas', '420');
   // En automático cada letra es la mayor que cabe en 4319 px de ancho, hasta 80 x 120.
   await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('4200 × 6300'));
   const grande = await bajar('#g-imagen');
@@ -94,7 +98,7 @@ function comprobarDuracion(archivo, segundos) {
   await p.setInputFiles('#archivo', path.join(dir, 'foto.png'));
   await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('1440 × 2160'));
   await p.selectOption('#resolucion', '720'); await p.selectOption('#segundos', '5');
-  assert.match(await p.innerText('#estado'), /Video: 720 × 1080, 80 letras por fila/);
+  assert.match(await p.innerText('#estado'), /Video: 720 × 1080, 180 letras por fila/);
   assert.equal(await p.inputValue('#columnas'), '420');
   await p.selectOption('#lluvia', '0');
   assert(await p.isHidden('#intensidad') && await p.isDisabled('#g-video'));
@@ -212,11 +216,11 @@ function comprobarDuracion(archivo, segundos) {
   // Si abrirlo cerró la página la vez anterior, se salta una vez para no quedar en un bucle.
   await p.evaluate(() => localStorage.setItem('asciiw-abriendo', '1')); await p.reload(); await espera('720 × 960');
   await p.reload(); await espera('1280 × 720');
-  await p.click('#restaurar'); assert.equal(await p.inputValue('#columnas'), '420');
+  await p.click('#restaurar'); assert.equal(await p.inputValue('#columnas'), '528');
   // Las barras guardadas por la versión 1.1 pudieron moverse solas: vuelven a su valor una vez. Lo demás se conserva.
   const ajustes = () => p.evaluate(() => ['columnas', 'brillo', 'resolucion', 'lluvia', 'segundos'].map(i => document.getElementById(i).value).join());
   await p.evaluate(() => localStorage.setItem('asciiw', JSON.stringify({columnas: '68', brillo: '55', resolucion: '2160', lluvia: '0', segundos: '15'})));
-  await p.reload(); assert.equal(await ajustes(), '420,120,0,0,15');
+  await p.reload(); assert.equal(await ajustes(), '528,120,0,0,15');
   await poner('#columnas', '100'); await p.reload(); assert.equal(await ajustes(), '100,120,0,0,15');
   // Bajar por el panel con el dedo sobre una barra no la mueve. Deslizarla de lado, sí.
   const movil = await navegador.newContext({viewport: {width: 384, height: 780}, isMobile: true, hasTouch: true}), q = await movil.newPage(), cdp = await movil.newCDPSession(q);
