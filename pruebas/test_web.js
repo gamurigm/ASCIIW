@@ -27,7 +27,7 @@ const assert = require('assert');
   const poner = (id, valor) => p.$eval(id, (e, v) => { e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); }, valor);
   const bajar = async boton => { const [d] = await Promise.all([p.waitForEvent('download', {timeout: 110000}), p.click(boton)]); const f = path.join(dir, d.suggestedFilename()); await d.saveAs(f); return f; };
   await p.setInputFiles('#archivo', path.join(dir, 'foto.png'));
-  // En automático cada letra mide 10 x 15 px o más, y la imagen no baja de 4K.
+  // En automático cada letra es la mayor que cabe en 4319 px de ancho, hasta 80 x 120.
   await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('4200 × 6300'));
   const grande = await bajar('#g-imagen');
   assert.equal(medir(grande), 'png,4200,6300,1');
@@ -36,7 +36,7 @@ const assert = require('assert');
   const tinta = [...Array(10)].map((_, i) => { let n = 0; for (let x = i; x < 4200; x += 10) n += columna(x); return n; });
   // El resplandor también llena los bordes de la celda, pero menos que el trazo. Desalineadas, todas las columnas darían casi lo mismo.
   assert(Math.min(tinta[0], tinta[9]) * 1.6 < Math.max(...tinta), 'Las letras no encajan en celdas exactas de 10 px: ' + tinta);
-  await poner('#columnas', '40'); await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('2160 × 3240'));
+  await poner('#columnas', '40'); await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('3200 × 4800'));
   await poner('#columnas', '420'); await p.selectOption('#resolucion', '1440');
   await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('1440 × 2160'));
   assert.equal(medir(await bajar('#g-imagen')), 'png,1440,2160,1');
@@ -105,8 +105,26 @@ const assert = require('assert');
   };
   await malogrado('cancelar', 'Video cancelado.');
   await malogrado('cerrar', 'El dispositivo no pudo crear el video. Elige una resolución menor.');
+  // El cuadro 75 tal como lo recibe el codificador, con el efecto que más le cuesta, para compararlo con el guardado.
+  await p.selectOption('#lluvia', '13');
+  await p.evaluate(() => {
+    const encode = VideoEncoder.prototype.encode; let n = 0;
+    VideoEncoder.prototype.encode = function(cuadro, ...a) {
+      if (n++ === 75) {
+        VideoEncoder.prototype.encode = encode;
+        const c = document.createElement('canvas'); c.width = cuadro.displayWidth; c.height = cuadro.displayHeight;
+        c.getContext('2d').drawImage(cuadro, 0, 0); window.cuadro75 = c.toDataURL();
+      }
+      return encode.call(this, cuadro, ...a);
+    };
+  });
   const bucle = await bajar('#g-video');
   assert.equal(medir(bucle).replace(/^\w+/, ''), ',720,1080,150');
+  const original = path.join(dir, 'cuadro75.png');
+  fs.writeFileSync(original, Buffer.from((await p.evaluate(() => window.cuadro75)).split(',')[1], 'base64'));
+  const comparar = '[0:v]select=eq(n\\,75),setpts=0,format=yuv420p[a];[1:v]scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd,format=yuv420p,setpts=0[b];[a][b]psnr=stats_file=-';
+  const nitidez = Number(correr('ffmpeg', ['-v', 'error', '-i', bucle, '-i', original, '-lavfi', comparar, '-f', 'null', '-']).toString().match(/psnr_y:([\d.]+)/)[1]);
+  assert(nitidez > 42, `Al guardar el video se ensucian las letras: ${nitidez} dB`);
   // Todos los cuadros duran lo mismo y empiezan donde acaba el anterior. Con el índice al principio se ve sin descargarlo entero.
   const tiempos = correr('ffprobe', ['-v', 'error', '-show_entries', 'packet=pts_time,duration_time', '-of', 'csv=p=0', bucle]).toString().trim().split(/\s+/).map(l => l.split(',').map(Number));
   tiempos.forEach(([inicio, dura], i) => assert(Math.abs(inicio - i / 30) < 1e-5 && Math.abs(dura - 1 / 30) < 1e-5, `Cuadro ${i}: ${inicio}, ${dura}`));

@@ -1,5 +1,5 @@
-export const ANCHO_LETRA = 40,
-  ALTO_LETRA = 60;
+export const ANCHO_LETRA = 80,
+  ALTO_LETRA = 120;
 
 /** Dibuja cada carácter una vez y los ordena por la tinta que ocupan, de oscuro a claro. */
 export function rasterizar(alfabeto: string) {
@@ -29,7 +29,7 @@ export function rasterizar(alfabeto: string) {
       g.clearRect(0, 0, ANCHO_LETRA, ALTO_LETRA);
       if ('░▒▓█'.includes(letra)) {
         g.globalAlpha = ('░▒▓█'.indexOf(letra) + 1) / 4;
-        g.fillRect(1, 1, ANCHO_LETRA - 2, ALTO_LETRA - 2);
+        g.fillRect(2, 2, ANCHO_LETRA - 4, ALTO_LETRA - 4);
         g.globalAlpha = 1;
       } else g.fillText(letra, ANCHO_LETRA / 2, ALTO_LETRA * 0.5 + tam * 0.35);
       const px = g.getImageData(0, 0, ANCHO_LETRA, ALTO_LETRA).data,

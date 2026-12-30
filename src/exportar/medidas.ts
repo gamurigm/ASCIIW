@@ -27,14 +27,13 @@ function multiploDe4({ ancho, alto }: Pedido, r: number): Medida {
   return [Math.max(4, 4 * Math.round((ancho * e) / 4)), Math.max(4, 4 * Math.round((alto * e) / 4))];
 }
 
+/** Con la letra más grande que quepa, hasta el tamaño de su textura: medido, es lo que más se acerca al dibujo. */
 function imagenFina({ ancho, alto, columnas, maximo }: Pedido): Medida {
-  // Letras de 10 x 15 px, justo la cuarta parte de su textura, o mayores si así la imagen llega a 4K.
-  const [x, y] = cuadricula(ancho, alto, columnas),
-    ideal = Math.max(10, 2 * Math.ceil((ancho * escala(ancho, alto, 2160)) / x / 2));
+  const [x, y] = cuadricula(ancho, alto, columnas);
   // Desde 4320 px de ancho, Android la reduce a 1/4 saltando píxeles y se ve con grano en una pantalla de 1080.
   // 50 megapíxeles es lo que hace la cámara de un celular.
-  const tope = Math.min(maximo / x, 4319 / x, Math.sqrt(5e7 / (x * y * 1.5)));
-  const letra = Math.max(2, 2 * Math.floor(Math.min(ideal, tope) / 2));
+  const tope = Math.min(ANCHO_LETRA, maximo / x, 4319 / x, Math.sqrt(5e7 / (x * y * 1.5)));
+  const letra = Math.max(2, 2 * Math.floor(tope / 2));
   return [x * letra, y * letra * 1.5];
 }
 

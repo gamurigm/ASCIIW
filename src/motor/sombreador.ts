@@ -82,6 +82,6 @@ void main(){
   // Cada letra ilumina su celda con una copia borrosa de sí misma. Sin eso, el hueco negro se come media imagen.
   vec3 letra = vec3(fract(p), float(s));
   float trazo = textureLod(letras, letra, lod).r;
-  float halo = RESPLANDOR * textureLod(letras, letra, max(lod + 1., 3.5)).r;
+  float halo = RESPLANDOR * textureLod(letras, letra, max(lod + 1., 4.5)).r;
   salida = vec4(clamp(ink, 0., 1.) * (trazo + halo * (1. - trazo)), 1);
 }`;
