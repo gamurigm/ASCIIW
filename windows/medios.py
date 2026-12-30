@@ -1,10 +1,11 @@
 """Inspección de medios y comunicación entre FFmpeg y el motor ASCII."""
 
 import json
+import os
 import subprocess as sp
 from pathlib import Path
 
-MOTOR = Path(__file__).resolve().parents[1] / "ascii.exe"
+MOTOR = Path(__file__).resolve().parents[1] / ("ascii.exe" if os.name == "nt" else "ascii")
 FFMPEG = ["ffmpeg", "-nostdin", "-v", "error", "-xerror"]
 FPS = 30
 
@@ -47,7 +48,7 @@ def procesar(entrada, motor, salida):
 
 def renderizar(archivo, destino, medidas, foto, repeticiones, *, texto=None):
     if not MOTOR.is_file():
-        raise ValueError("Falta ascii.exe. Ejecuta compilar.cmd primero.")
+        raise ValueError(f"Falta {MOTOR.name}. " + ("Ejecuta compilar.cmd primero." if os.name == "nt" else "Usa convertir.sh, que lo compila."))
     w, h, nx, ny = medidas
     # Un punto por carácter. El motor dibuja cada uno en 12x18 píxeles.
     filtro = ("" if foto else f"fps={FPS}:eof_action=pass,") + f"scale={nx}:{ny}:flags=area"

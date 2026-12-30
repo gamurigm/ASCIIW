@@ -1,23 +1,28 @@
+#ifdef _WIN32
 #define NOMINMAX
 #include <windows.h>
 #include <gdiplus.h>
-#include <algorithm>
-#include <cmath>
-#include <cstdio>
 #include <fcntl.h>
 #include <io.h>
-#include <vector>
-#include <fstream>
-#include <iostream>
-#include <stdexcept>
-#include <string>
-#include <string_view>
-
 #pragma comment(lib, "gdiplus.lib")
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "advapi32.lib")
-
 using namespace Gdiplus;
+#else
+#include "letras.h"
+using BYTE = unsigned char;
+#endif
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <vector>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <stdexcept>
+#include <string>
+#include <string_view>
 
 constexpr int width = 3840, height = 2160;
 constexpr int cellW = 8, cellH = 12;
@@ -64,7 +69,7 @@ void animate(int x, int y, int nx, int ny, float t, int& symbol, int ink[]) {
 
 // repeat = 0 lee un video. Una foto se lee una vez y se reutiliza en memoria.
 template<bool legacy>
-void video(int nx, int ny, int repeat, const wchar_t* textPath = nullptr) {
+void video(int nx, int ny, int repeat, const std::filesystem::path::value_type* textPath = nullptr) {
     check(nx > 0 && nx <= 640 && ny > 0 && ny <= 640 && nx*ny <= 120000 &&
           repeat >= 0 && repeat <= 18000, "Dimensiones o duracion fuera de rango.");
     constexpr int tileW = legacy ? cellW : 12, tileH = legacy ? cellH : 18;
@@ -74,10 +79,11 @@ void video(int nx, int ny, int repeat, const wchar_t* textPath = nullptr) {
         txt.open(textPath, std::ios::binary);
         check(txt.is_open(), "No se pudo crear el texto ASCII.");
     }
+    BYTE masks[ramp.size()][tileH][tileW]{};
+#ifdef _WIN32
     check(_setmode(_fileno(stdin), _O_BINARY) != -1 &&
           _setmode(_fileno(stdout), _O_BINARY) != -1, "Error de flujo binario.");
     // Rasterizar cada caracter una sola vez para todo el video.
-    BYTE masks[ramp.size()][tileH][tileW]{};
     Font font(L"Lucida Console", tileH == 12 ? 13.f : 18.f, FontStyleBold, UnitPixel);
     check(font.GetLastStatus() == Ok, "Falta la fuente Lucida Console.");
     SolidBrush white(Color(255,255,255));
@@ -98,6 +104,14 @@ void video(int nx, int ny, int repeat, const wchar_t* textPath = nullptr) {
                 masks[i][y][x] = c.GetR();
             }
     }
+#else
+    static_assert(!legacy && std::size(letras) == ramp.size());
+    for (int i = 0; i < int(ramp.size()); ++i)
+        for (int k = 0; k < tileW*tileH; ++k) {
+            const char c = letras[i][k];
+            masks[i][k/tileW][k%tileW] = BYTE((c <= '9' ? c - '0' : c - 'a' + 10) * 17);
+        }
+#endif
     std::vector<BYTE> input(nx*ny*3), frame(stride*ny*tileH*3);
     int count = 0;
     while (!repeat || count < repeat) {
@@ -142,6 +156,7 @@ void video(int nx, int ny, int repeat, const wchar_t* textPath = nullptr) {
     std::cerr << count << " fotogramas ASCII procesados.\n";
 }
 
+#ifdef _WIN32
 void render(const wchar_t* path) {
     Bitmap source(path);
     check(source.GetLastStatus() == Ok, "No se pudo abrir la imagen.");
@@ -237,3 +252,16 @@ int wmain(int argc, wchar_t** argv) {
     GdiplusShutdown(token);
     return result;
 }
+#else
+int main(int argc, char** argv) {
+    try {
+        check((argc == 5 || argc == 6) && std::string_view(argv[1]) == "--frames",
+              "Uso: --frames columnas filas repeticiones [texto]");
+        video<false>(std::stoi(argv[2]), std::stoi(argv[3]), std::stoi(argv[4]),
+                     argc == 6 ? argv[5] : nullptr);
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << '\n';
+        return 1;
+    }
+}
+#endif

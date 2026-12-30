@@ -1,5 +1,6 @@
 import json
 import math
+import os
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -15,7 +16,9 @@ def comprobar_salida(archivo, proporcion):
 
 def test_convertir():
     proyecto = Path(__file__).resolve().parents[1]
-    convertir = proyecto / "convertir.cmd"
+    windows = os.name == "nt"
+    convertir = proyecto / ("convertir.cmd" if windows else "convertir.sh")
+    animar = [proyecto / "live.cmd"] if windows else [convertir, "--animar"]
     with TemporaryDirectory(prefix="prueba ASCII ") as carpeta:
         ruta = Path(carpeta)
         foto = ruta / "foto vertical.png"
@@ -55,7 +58,7 @@ def test_convertir():
         subprocess.check_call([convertir, girado, "--resolucion", "720"])
         assert comprobar_salida(ruta / "cámara_ascii.mp4", 9 / 16)["width"] == 720
 
-        subprocess.check_call([proyecto / "live.cmd", foto, "--segundos", "1"], stdin=subprocess.DEVNULL)
+        subprocess.check_call([*animar, foto, "--segundos", "1"], stdin=subprocess.DEVNULL)
         animacion = ruta / "foto vertical_ascii.mp4"
         pista = comprobar_salida(animacion, 2 / 3)
         assert pista["avg_frame_rate"] == "30/1" and int(pista["nb_frames"]) == 30

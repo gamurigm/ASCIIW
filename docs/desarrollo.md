@@ -14,8 +14,8 @@ src/                Editor compartido por web y Android (TypeScript)
 rust/               Conversión SIMD de píxeles para el PNG
 web/                Página lista para abrir, con el JavaScript compilado
 android/            App: actividad, Galería y servicio en segundo plano
-windows/            Conversor de Python y FFmpeg con motor en C++
-pruebas/            Pruebas de web, Rust y Windows
+windows/            Conversor de Python y FFmpeg con motor en C++, también para Linux y macOS
+pruebas/            Pruebas de web, Rust y conversor
 ```
 
 Lo que varía está detrás de una interfaz, para añadir sin tocar el resto:
@@ -66,3 +66,15 @@ Necesita PowerShell 7.3, JDK 21, Android SDK 36, Build Tools 36.0.0 y la clave d
 .\compilar.cmd
 python -B pruebas/test_convertir.py
 ```
+
+## Linux y macOS
+
+El editor web se abre en Chrome igual que en Windows. El conversor necesita Python 3.10, FFmpeg y un compilador de C++ (`g++`, o `xcode-select --install` en macOS). Se compila solo la primera vez:
+
+```sh
+./convertir.sh retrato.jpg --columnas 90
+./convertir.sh paisaje.png --animar --segundos 12
+python3 -B pruebas/test_convertir.py
+```
+
+Las letras salen de [letras.h](../windows/letras.h), dibujadas con DejaVu Sans Mono, así que no son idénticas a las de Windows. Convertir el fondo de escritorio solo existe en Windows.
