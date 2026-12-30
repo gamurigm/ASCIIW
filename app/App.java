@@ -51,7 +51,7 @@ public class App extends Activity {
                 String url = r.getUrl().toString();
                 if (!url.startsWith(SITIO)) return null;
                 String ruta = r.getUrl().getPath().substring(1);
-                String tipo = ruta.endsWith(".html") ? "text/html" : ruta.endsWith(".js") ? "text/javascript" : "font/woff2";
+                String tipo = ruta.endsWith(".html") ? "text/html" : ruta.endsWith(".css") ? "text/css" : ruta.endsWith(".js") ? "text/javascript" : "font/woff2";
                 try {
                     return new WebResourceResponse(tipo, ruta.endsWith(".woff2") ? null : "utf-8", getAssets().open(ruta));
                 } catch (IOException e) {

@@ -3,3 +3,4 @@
 *.woff2 binary
 *.png binary
 web/mp4-muxer.js linguist-vendored
+web/editor.js linguist-generated

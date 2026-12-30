@@ -1,0 +1,20 @@
+{
+  "name": "asciiw",
+  "private": true,
+  "scripts": {
+    "test": "npm run build && node rust/test_png.cjs && node web/test_web.js",
+    "check": "tsc",
+    "build": "npm run check && esbuild src/editor.ts --bundle --minify --target=es2020 --loader:.wasm=binary --outfile=web/editor.js",
+    "format": "prettier --write src web/editor.css",
+    "wasm": "rustc rust/png.rs --crate-type cdylib --target wasm32-unknown-unknown -C opt-level=3 -C target-feature=+simd128 -C panic=abort -C strip=symbols -o src/png.wasm"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.65.1",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "mediabunny": "1.66.8"
+  }
+}

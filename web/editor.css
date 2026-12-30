@@ -1,0 +1,254 @@
+@font-face {
+  font-family: 'Dela Gothic One';
+  src: url(fuentes/dela-400.woff2);
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Zen Kaku Gothic New';
+  font-weight: 500;
+  src: url(fuentes/zen-500.woff2);
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Zen Kaku Gothic New';
+  font-weight: 700;
+  src: url(fuentes/zen-700.woff2);
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Zen Kaku Gothic New';
+  font-weight: 900;
+  src: url(fuentes/zen-900.woff2);
+  font-display: swap;
+}
+:root {
+  --sol: #ffd91a;
+  --tinta: #160f00;
+  --rojo: #c8001e;
+  --papel: #fff6c9;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  color-scheme: light;
+  background: var(--sol);
+  color: var(--tinta);
+  font:
+    500 16px/1.45 'Zen Kaku Gothic New',
+    system-ui,
+    sans-serif;
+  overflow: hidden;
+}
+#escena {
+  position: relative;
+  background: #000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+#lienzo {
+  display: block;
+  cursor: zoom-in;
+}
+#lienzo.cerca {
+  cursor: crosshair;
+  touch-action: none;
+}
+#escena.soltar {
+  outline: 6px solid var(--rojo);
+  outline-offset: -6px;
+}
+#lupa {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+}
+form {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100svh;
+}
+.ajustes {
+  overflow-y: auto;
+  padding: 24px 24px 28px;
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+h1 {
+  font:
+    400 40px/1 'Dela Gothic One',
+    Impact,
+    sans-serif;
+  margin: 0;
+}
+h1 + p {
+  margin: 6px 0 0;
+  max-width: 34ch;
+}
+label,
+legend {
+  font-weight: 700;
+  padding: 0;
+}
+.fila {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+output {
+  font-variant-numeric: tabular-nums;
+}
+input[type='range'] {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--rojo);
+  display: block;
+}
+select,
+input[type='text'] {
+  width: 100%;
+  height: 46px;
+  margin-top: 6px;
+  padding: 0 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--papel);
+  border: 2px solid var(--tinta);
+  border-radius: 0;
+}
+input[type='color'] {
+  width: 100%;
+  height: 46px;
+  margin-top: 6px;
+  padding: 4px;
+  background: var(--papel);
+  border: 2px solid var(--tinta);
+}
+.par {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.movimiento {
+  grid-template-columns: 1.25fr 1fr;
+}
+.movimiento select {
+  padding-inline: 6px;
+}
+button,
+.boton {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  min-height: 48px;
+  padding: 8px 14px;
+  font: inherit;
+  font-weight: 900;
+  color: var(--tinta);
+  background: var(--papel);
+  border: 2px solid var(--tinta);
+  cursor: pointer;
+}
+button:hover,
+.boton:hover {
+  background: #fff;
+}
+.fuerte {
+  background: var(--rojo);
+  border-color: var(--rojo);
+  color: #fff;
+}
+.fuerte:hover {
+  background: #a10018;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:focus-visible,
+.boton:focus-within {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+}
+#lupa:focus-visible {
+  outline-color: var(--sol);
+}
+#archivo {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.guardar {
+  padding: 16px 24px 20px;
+  background: var(--tinta);
+  color: var(--papel);
+  display: grid;
+  gap: 12px;
+}
+.guardar :focus-visible {
+  outline-color: var(--sol);
+}
+.guardar select {
+  color: var(--tinta);
+}
+.guardar p {
+  margin: 0;
+  font-size: 14px;
+  min-height: 1.45em;
+}
+progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--sol);
+  display: block;
+}
+.enlace {
+  min-height: 44px;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  justify-self: start;
+  padding: 0;
+}
+.enlace:hover {
+  background: none;
+}
+@media (max-width: 800px) {
+  body {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+  #escena {
+    height: 52svh;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  form {
+    display: block;
+    height: auto;
+  }
+  .ajustes {
+    overflow: visible;
+    padding: 20px 16px 24px;
+  }
+  .guardar {
+    padding: 16px;
+  }
+  h1 {
+    font-size: 34px;
+  }
+}

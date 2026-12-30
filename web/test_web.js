@@ -1,6 +1,6 @@
-// Uso: node web/test_web.js [carpeta para capturas]. Necesita Playwright global, Chrome, FFmpeg y FFprobe.
+// Uso: node web/test_web.js [carpeta para capturas]. Necesita npm ci, Chrome, FFmpeg y FFprobe.
 const {execFileSync: correr} = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
-const {chromium} = require(path.join(correr('npm root -g', {shell: true}).toString().trim(), 'playwright'));
+const {chromium} = require('playwright');
 const assert = require('assert');
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'asciiw-web-')), fotos = process.argv[2];
@@ -39,6 +39,21 @@ const assert = require('assert');
   await poner('#columnas', '420'); await p.selectOption('#resolucion', '1440');
   await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('1440 × 2160'));
   assert.equal(medir(await bajar('#g-imagen')), 'png,1440,2160,1');
+  // Un fallo al leer un bloque debe descartar la salida pendiente y desbloquear el editor.
+  await p.evaluate(() => {
+    window.Android = {
+      trabajo() {}, abrir: () => true,
+      cerrar(bien) { window.completo = bien; return bien; }
+    };
+    window.lectorOriginal = FileReader;
+    window.FileReader = class extends FileReader {
+      readAsDataURL() { this.dispatchEvent(new Event('error')); }
+    };
+  });
+  await p.click('#g-imagen');
+  await p.waitForFunction(() => window.completo === false && !document.querySelector('#g-imagen').disabled);
+  assert.match(await p.innerText('#estado'), /No se pudo leer/);
+  await p.evaluate(() => { window.FileReader = window.lectorOriginal; delete window.Android; });
   // Medidas múltiplos de 4: con otras, el codificador estira la imagen.
   await p.setInputFiles('#archivo', path.join(dir, 'rara.png'));
   await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('1440 × 2556'));
@@ -47,6 +62,14 @@ const assert = require('assert');
   await p.selectOption('#resolucion', '720'); await p.selectOption('#segundos', '5');
   assert.match(await p.innerText('#estado'), /Video: 720 × 1080, 80 letras por fila/);
   assert.equal(await p.inputValue('#columnas'), '420');
+  await p.selectOption('#lluvia', '0');
+  assert(await p.isHidden('#intensidad') && await p.isDisabled('#g-video'));
+  for (const efecto of ['2','3','4','5','6','7']) {
+    await p.selectOption('#lluvia', efecto);
+    assert(await p.isVisible('#intensidad') && await p.isEnabled('#g-video'));
+  }
+  await poner('#intensidad', '65');
+  assert.equal(await p.innerText('#v-intensidad'), '65 %');
   await p.evaluate(() => {
     const encode = VideoEncoder.prototype.encode;
     window.finCuadro = 0;
@@ -58,9 +81,20 @@ const assert = require('assert');
   });
   assert.equal(medir(await bajar('#g-video')).replace(/^\w+/, ''), ',720,1080,150');
   assert(await p.evaluate(() => !window.discontinuidad && window.finCuadro === 5e6));
+  await p.selectOption('#lluvia', '2');
   await p.setInputFiles('#archivo', path.join(dir, 'clip.mp4'));
   await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('1280 × 720'));
+  await p.evaluate(() => {
+    const proto = HTMLMediaElement.prototype;
+    const tiempo = Object.getOwnPropertyDescriptor(proto, 'currentTime');
+    window.saltos = 0;
+    Object.defineProperty(proto, 'currentTime', {...tiempo, set(t) {
+      window.saltos++;
+      tiempo.set.call(this, t);
+    }});
+  });
   const clip = await bajar('#g-video');
+  assert.equal(await p.evaluate(() => window.saltos), 0, 'El MP4 volvió a buscar cuadro por cuadro');
   assert.equal(medir(clip).replace(/^\w+/, ''), ',1280,720,30');
   await p.setInputFiles('#archivo', path.join(dir, 'malo.jpg'));
   await p.waitForFunction(() => document.querySelector('#estado').textContent.startsWith('No se pudo abrir'));
@@ -80,6 +114,8 @@ const assert = require('assert');
   // Al volver sigue el último archivo que sí se abrió, con sus ajustes. El dañado no lo reemplaza.
   const espera = medida => p.waitForFunction(m => document.querySelector('#estado').textContent.includes(m), medida, {timeout: 8000});
   await p.waitForTimeout(500); await p.reload(); await espera('1280 × 720');
+  assert.equal(await p.inputValue('#lluvia'), '2');
+  assert.equal(await p.inputValue('#intensidad'), '65');
   assert.equal(await p.inputValue('#propios'), 'X<Ñ');
   // Si abrirlo cerró la página la vez anterior, se salta una vez para no quedar en un bucle.
   await p.evaluate(() => localStorage.setItem('asciiw-abriendo', '1')); await p.reload(); await espera('720 × 960');

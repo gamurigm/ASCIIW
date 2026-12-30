@@ -11,7 +11,9 @@ $env:JAVA_HOME = $java
 $tmp = Join-Path $env:TEMP "asciiw-apk-$PID"
 New-Item -ItemType Directory $tmp, "$tmp\assets\fuentes" | Out-Null
 try {
-    Copy-Item "$PSScriptRoot\..\web\index.html", "$PSScriptRoot\..\web\mp4-muxer.js" "$tmp\assets"
+    foreach ($archivo in 'index.html', 'editor.css', 'editor.js', 'mp4-muxer.js', 'MPL-2.0.txt') {
+        Copy-Item "$PSScriptRoot\..\web\$archivo" "$tmp\assets"
+    }
     Copy-Item "$PSScriptRoot\..\web\fuentes\*" "$tmp\assets\fuentes"
     & "$bt\aapt2.exe" compile --dir "$PSScriptRoot\res" -o "$tmp\res.zip"
     & "$bt\aapt2.exe" link -I $jar --manifest "$PSScriptRoot\AndroidManifest.xml" --java "$tmp\gen" -o "$tmp\base.apk" "$tmp\res.zip" @(if ($Depurar) { "--debug-mode" })
