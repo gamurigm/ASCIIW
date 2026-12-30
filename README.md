@@ -42,6 +42,8 @@ Se eligen en **Color** y se combinan con cualquier efecto.
 2. Ajusta **Letras por fila**: 80 para leer los caracteres, 300 para ver más detalle.
 3. Elige un efecto en **Movimiento** y guarda.
 
+En el móvil, pulsa **Ampliar** para ver la imagen o el video a pantalla completa. **Volver** muestra de nuevo los ajustes.
+
 Para dibujar con el dedo o el ratón, pulsa **Pintar**. Prueba **Prisma** con **Espejo** para dibujar dos alas de colores con un solo gesto. Para retocar una celda, acerca la imagen con **Ver letras** antes de pintar y elige **1 letra**.
 
 **Listo** te devuelve al editor. Guarda el resultado antes de abrir otro archivo o recargar la página. Los trazos solo se conservan durante la sesión.
@@ -85,7 +87,7 @@ En Linux y macOS:
 ```
 
 > [!NOTE]
-> Los MP4 se guardan sin audio. En Android y la web duran hasta 10 minutos.
+> Los MP4 se guardan sin audio.
 
 ## Desarrollo
 

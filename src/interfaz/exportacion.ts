@@ -9,9 +9,6 @@ import type { Dibujo } from './dibujo';
 import type { Panel } from './panel';
 import type { Vista } from './vista';
 
-// shortcut: 10 minutos como máximo, porque en Android el trabajo en segundo plano dura hasta una hora. Subir los dos juntos.
-const MAX_VIDEO = 600;
-
 /** Botones de guardar: del dibujo al archivo. */
 export function crearExportacion(dibujo: Dibujo, vista: Vista, panel: Panel, medidas: () => Medidas) {
   const { gl } = dibujo;
@@ -50,7 +47,7 @@ export function crearExportacion(dibujo: Dibujo, vista: Vista, panel: Panel, med
     if (video && !Number.isFinite(video.duration))
       throw new Error('Ese video no indica su duración. Conviértelo a MP4 primero.');
     video?.pause();
-    const duracion = video ? Math.min(video.duration, MAX_VIDEO) : dibujo.ajustes.segundos;
+    const duracion = video ? video.duration : dibujo.ajustes.segundos;
     const total = Math.max(1, Math.round(duracion * FPS)),
       vuelta = video ? 10 * FPS : total;
     const {
@@ -83,9 +80,7 @@ export function crearExportacion(dibujo: Dibujo, vista: Vista, panel: Panel, med
       },
     });
     const mensaje = await plataforma().guardar(`${medio.nombre}_ascii.mp4`, mp4);
-    return video && video.duration > MAX_VIDEO
-      ? `Se guardaron los primeros ${MAX_VIDEO / 60} minutos.`
-      : mensaje;
+    return mensaje;
   }
 
   return {

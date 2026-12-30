@@ -48,23 +48,27 @@ class Galeria {
     Intent cerrar(boolean bien) {
         try {
             if (salida != null) salida.close();
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             bien = false;
         }
         Intent ver = null;
-        if (destino != null) {
-            if (bien) {
+        try {
+            if (destino != null && bien) {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                contenido.update(destino, v, null, null);
-                ver = new Intent(Intent.ACTION_VIEW).setDataAndType(destino, formato)
-                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            } else {
-                contenido.delete(destino, null, null);
+                if (contenido.update(destino, v, null, null) > 0)
+                    ver = new Intent(Intent.ACTION_VIEW).setDataAndType(destino, formato)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             }
+        } catch (RuntimeException e) {
+            ver = null;
+        } finally {
+            if (destino != null && ver == null) {
+                try { contenido.delete(destino, null, null); } catch (RuntimeException ignored) {}
+            }
+            salida = null;
+            destino = null;
         }
-        salida = null;
-        destino = null;
         return ver;
     }
 }

@@ -2,15 +2,43 @@
 const {execFileSync: correr} = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const {chromium} = require('playwright');
 const assert = require('assert');
+
+// Fija ambos ejecutables al arrancar. Ni el proyecto ni las rutas relativas pueden sustituirlos.
+function herramienta(nombre) {
+  const archivo = process.platform === 'win32' ? nombre + '.exe' : nombre;
+  const raiz = fs.realpathSync.native(path.join(__dirname, '..')) + path.sep;
+  for (const carpeta of process.env.PATH.split(path.delimiter)) {
+    if (!path.isAbsolute(carpeta)) continue;
+    const ruta = path.join(carpeta, archivo);
+    if (!fs.statSync(ruta, {throwIfNoEntry: false})?.isFile()) continue;
+    const real = fs.realpathSync.native(ruta);
+    if (real.startsWith(raiz)) continue;
+    if (process.platform !== 'win32' && (fs.statSync(path.dirname(real)).mode & 0o002)) continue;
+    return real;
+  }
+  throw new Error('No se encontró una instalación segura de ' + nombre);
+}
+const ffmpeg = herramienta('ffmpeg'), ffprobe = herramienta('ffprobe');
+
+function comprobarDuracion(archivo, segundos) {
+  const datos = correr(ffprobe, ['-v', 'error', '-select_streams', 'v:0', '-show_entries',
+    'format=duration:frame=pts_time', '-of', 'json', archivo]);
+  const {format, frames} = JSON.parse(datos);
+  assert.equal(frames.length, segundos * 30);
+  assert(Math.abs(Number(format.duration) - segundos) < 0.1, 'Duración incorrecta: ' + format.duration);
+  frames.forEach(({pts_time}, i) => assert(Math.abs(Number(pts_time) - i / 30) < 1e-5, 'Tiempo incorrecto en el cuadro ' + i));
+}
+
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'asciiw-web-')), fotos = process.argv[2];
   const generar = ['-v', 'error', '-f', 'lavfi', '-i'];
-  correr('ffmpeg', [...generar, 'testsrc2=s=200x300', '-frames:v', '1', path.join(dir, 'foto.png')]);
-  correr('ffmpeg', [...generar, 'testsrc2=s=320x180:r=30', '-frames:v', '30', '-pix_fmt', 'yuv420p', path.join(dir, 'clip.mp4')]);
-  correr('ffmpeg', [...generar, 'testsrc2=s=736x1307', '-frames:v', '1', path.join(dir, 'rara.png')]);
+  correr(ffmpeg, [...generar, 'testsrc2=s=200x300', '-frames:v', '1', path.join(dir, 'foto.png')]);
+  correr(ffmpeg, [...generar, 'testsrc2=s=320x180:r=30', '-frames:v', '30', '-pix_fmt', 'yuv420p', path.join(dir, 'clip.mp4')]);
+  correr(ffmpeg, [...generar, 'testsrc2=s=320x180:r=30:duration=12', '-pix_fmt', 'yuv420p', path.join(dir, 'clip-largo.mp4')]);
+  correr(ffmpeg, [...generar, 'testsrc2=s=736x1307', '-frames:v', '1', path.join(dir, 'rara.png')]);
   fs.writeFileSync(path.join(dir, 'malo.jpg'), 'hola');
-  const medir = f => correr('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_name,width,height,nb_read_frames', '-of', 'csv=p=0', f]).toString().trim();
-  const pixeles = (f, filtro, n) => { const d = correr('ffmpeg', ['-v', 'error', '-i', f, '-vf', filtro, '-f', 'rawvideo', '-'], {maxBuffer: 1 << 28}); assert.equal(d.length, n); return d; };
+  const medir = f => correr(ffprobe, ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_name,width,height,nb_read_frames', '-of', 'csv=p=0', f]).toString().trim();
+  const pixeles = (f, filtro, n) => { const d = correr(ffmpeg, ['-v', 'error', '-i', f, '-vf', filtro, '-f', 'rawvideo', '-'], {maxBuffer: 1 << 28}); assert.equal(d.length, n); return d; };
   // Correlación de brillo por zonas: baja mucho si una franja sale volteada o fuera de su sitio.
   const parecido = (a, b) => {
     const [x, y] = [a, b].map(f => { const d = [...pixeles(f, 'scale=60:90:flags=area,format=gray', 5400)], m = d.reduce((s, v) => s + v) / d.length; return d.map(v => v - m); });
@@ -25,7 +53,12 @@ const assert = require('assert');
   await p.goto(url); await p.waitForTimeout(800);
   if (fotos) await p.screenshot({path: path.join(fotos, 'pc.png')});
   const poner = (id, valor) => p.$eval(id, (e, v) => { e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); }, valor);
-  const bajar = async boton => { const [d] = await Promise.all([p.waitForEvent('download', {timeout: 110000}), p.click(boton)]); const f = path.join(dir, d.suggestedFilename()); await d.saveAs(f); return f; };
+  const bajar = async (boton, timeout = 110000) => {
+    const [d] = await Promise.all([p.waitForEvent('download', {timeout}), p.click(boton)]);
+    const f = path.join(dir, d.suggestedFilename());
+    await d.saveAs(f);
+    return f;
+  };
   await p.setInputFiles('#archivo', path.join(dir, 'foto.png'));
   // En automático cada letra es la mayor que cabe en 4319 px de ancho, hasta 80 x 120.
   await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('4200 × 6300'));
@@ -123,13 +156,19 @@ const assert = require('assert');
   const original = path.join(dir, 'cuadro75.png');
   fs.writeFileSync(original, Buffer.from((await p.evaluate(() => window.cuadro75)).split(',')[1], 'base64'));
   const comparar = '[0:v]select=eq(n\\,75),setpts=0,format=yuv420p[a];[1:v]scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd,format=yuv420p,setpts=0[b];[a][b]psnr=stats_file=-';
-  const nitidez = Number(correr('ffmpeg', ['-v', 'error', '-i', bucle, '-i', original, '-lavfi', comparar, '-f', 'null', '-']).toString().match(/psnr_y:([\d.]+)/)[1]);
+  const nitidez = Number(correr(ffmpeg, ['-v', 'error', '-i', bucle, '-i', original, '-lavfi', comparar, '-f', 'null', '-']).toString().match(/psnr_y:([\d.]+)/)[1]);
   assert(nitidez > 42, `Al guardar el video se ensucian las letras: ${nitidez} dB`);
   // Todos los cuadros duran lo mismo y empiezan donde acaba el anterior. Con el índice al principio se ve sin descargarlo entero.
-  const tiempos = correr('ffprobe', ['-v', 'error', '-show_entries', 'packet=pts_time,duration_time', '-of', 'csv=p=0', bucle]).toString().trim().split(/\s+/).map(l => l.split(',').map(Number));
+  const tiempos = correr(ffprobe, ['-v', 'error', '-show_entries', 'packet=pts_time,duration_time', '-of', 'csv=p=0', bucle]).toString().trim().split(/\s+/).map(l => l.split(',').map(Number));
   tiempos.forEach(([inicio, dura], i) => assert(Math.abs(inicio - i / 30) < 1e-5 && Math.abs(dura - 1 / 30) < 1e-5, `Cuadro ${i}: ${inicio}, ${dura}`));
   const mp4 = fs.readFileSync(bucle); assert(mp4.indexOf('moov') < mp4.indexOf('mdat'));
   await p.selectOption('#lluvia', '2');
+  // En Windows sin GPU los 360 cuadros pueden tardar varios minutos.
+  await p.setInputFiles('#archivo', path.join(dir, 'clip-largo.mp4'));
+  await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('1280 × 720'));
+  const largo = await bajar('#g-video', 360000);
+  assert.equal(medir(largo).replace(/^\w+/, ''), ',1280,720,360');
+  comprobarDuracion(largo, 12);
   await p.setInputFiles('#archivo', path.join(dir, 'clip.mp4'));
   await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('1280 × 720'));
   await p.evaluate(() => {

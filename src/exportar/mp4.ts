@@ -55,7 +55,7 @@ export async function crearMp4({
     // En clips largos el archivo no pasa de unos 2 GB, para poder enviarlo.
     const tasa = (bits: number, tope: number) =>
       Math.min(tope, Math.round((2e9 * 8 * FPS) / total), Math.round(w * h * FPS * bits));
-    const segura = tasa(0.8, 55e6);
+    const segura = tasa(1, 55e6);
     const { codec, hardwareAcceleration } = await elegirCodec({
       width: w,
       height: h,

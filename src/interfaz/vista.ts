@@ -10,6 +10,9 @@ const dentro = (n: number) => Math.min(1, Math.max(0, n));
 export function crearVista(dibujo: Dibujo) {
   const lienzo = $('lienzo'),
     escena = $('escena'),
+    taller = $('taller'),
+    panel = $('panel'),
+    ampliar = $('ampliar'),
     lupa = $('lupa'),
     pinceles = $('pinceles');
   let zona = COMPLETA,
@@ -23,7 +26,8 @@ export function crearVista(dibujo: Dibujo) {
     if (pausada || !medio) return;
     if (sucio || medio.video) dibujo.muestrear();
     sucio = false;
-    const dpr = Math.min(devicePixelRatio || 1, 2),
+    const animado = dibujo.ajustes.estilo.efecto !== 0 || !!medio.video;
+    const dpr = Math.min(devicePixelRatio || 1, animado ? 2 : 3),
       escala = Math.min(escena.clientWidth / medio.ancho, escena.clientHeight / medio.alto);
     const cw = medio.ancho * escala,
       ch = medio.alto * escala;
@@ -35,7 +39,7 @@ export function crearVista(dibujo: Dibujo) {
     if (lienzo.height !== h) lienzo.height = h;
     dibujo.pintar({ w, h, t: dibujo.fase(ahora), zona });
     // Sin movimiento no se vuelve a dibujar: así no gasta batería.
-    if (dibujo.ajustes.estilo.efecto !== 0 || medio.video) pedir();
+    if (animado) pedir();
   }
   function pedir() {
     pedido ||= requestAnimationFrame(cuadro);
@@ -56,7 +60,7 @@ export function crearVista(dibujo: Dibujo) {
 
   function refrescar() {
     sucio = true;
-    $('pintar').disabled = pausada || !dibujo.medio;
+    $('pintar').disabled = ampliar.disabled = pausada || !dibujo.medio;
     $('deshacer').disabled = !dibujo.pintura.puedeDeshacer;
     $('limpiar').disabled = !dibujo.pintura.capa;
     pedir();
@@ -67,11 +71,16 @@ export function crearVista(dibujo: Dibujo) {
   function pintar(si: boolean) {
     trazo = undefined;
     pinceles.hidden = !si;
-    $('panel').inert = si;
-    $('taller').classList.toggle('pintando', si);
+    panel.inert = si || taller.classList.contains('ampliado');
+    taller.classList.toggle('pintando', si);
     const foco = si ? brocha() : $('pintar');
     foco.focus({ preventScroll: true });
   }
+  ampliar.addEventListener('click', () => {
+    const grande = taller.classList.toggle('ampliado');
+    panel.inert = grande;
+    $('accion-ampliar').textContent = grande ? 'Volver' : 'Ampliar';
+  });
   $('pintar').addEventListener('click', () => pintar(true));
   $('listo').addEventListener('click', () => pintar(false));
   $('deshacer').addEventListener('click', () => {
@@ -85,7 +94,9 @@ export function crearVista(dibujo: Dibujo) {
     refrescar();
   });
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !pinceles.hidden) pintar(false);
+    if (e.key !== 'Escape') return;
+    if (!pinceles.hidden) pintar(false);
+    else if (taller.classList.contains('ampliado')) ampliar.click();
   });
   function marcar(e: PointerEvent) {
     if (!trazo || !lienzo.hasPointerCapture(e.pointerId)) return;
@@ -145,7 +156,7 @@ export function crearVista(dibujo: Dibujo) {
     /** Mientras se exporta, el lienzo es del video. */
     pausar(si: boolean) {
       pausada = si;
-      $('pintar').disabled = si;
+      $('pintar').disabled = ampliar.disabled = si;
     },
   };
 }
