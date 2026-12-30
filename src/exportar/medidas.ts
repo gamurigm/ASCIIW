@@ -45,7 +45,7 @@ export function medir(pedido: Pedido) {
     imagen: resolucion ? multiploDe4(pedido, resolucion) : imagenFina(pedido),
     video,
     // El MP4 necesita espacio para los trazos y el submuestreo de color 4:2:0.
-    columnasVideo: Math.min(columnas, Math.max(1, Math.floor(video[0] / 9))),
+    columnasVideo: Math.min(columnas, Math.max(1, Math.floor(video[0] / 4))),
   };
 }
 export type Medidas = ReturnType<typeof medir>;

@@ -34,8 +34,12 @@ assert.deepEqual(conColor('2'), [true, ['#2d1b9e', '#ff4d6d']], 'La tinta de las
 assert.deepEqual(conColor('13'), [false, ['#3d1a78', '#b0325f', '#ff7a3c', '#ffe08a']]);
 
 const foto = { ancho: 200, alto: 300, columnas: 420, resolucion: 0, limiteVideo: 1440, maximo: 16384 };
-assert.deepEqual(medir(foto), { imagen: [4200, 6300], video: [1440, 2160], columnasVideo: 160 });
+assert.deepEqual(medir(foto), { imagen: [4200, 6300], video: [1440, 2160], columnasVideo: 360 });
 // Con pocas letras, la foto las hace más grandes en vez de quedarse en 4K. Apaisada también.
 assert.deepEqual(medir({ ...foto, columnas: 40 }).imagen, [3200, 4800]);
 assert.deepEqual(medir({ ...foto, ancho: 300, alto: 200, columnas: 110 }).imagen, [4180, 2793]);
-assert.deepEqual(medir({ ...foto, resolucion: 720 }), { imagen: [720, 1080], video: [720, 1080], columnasVideo: 80 });
+assert.deepEqual(medir({ ...foto, resolucion: 720 }), { imagen: [720, 1080], video: [720, 1080], columnasVideo: 180 });
+const densa = { ...foto, columnas: 840 };
+assert.deepEqual(medir(densa).imagen, [3360, 5040]);
+assert.equal(medir({ ...densa, ancho: 1920, alto: 1080, resolucion: 2160 }).columnasVideo, 840);
+assert.equal(medir({ ...foto, columnas: 40 }).columnasVideo, 40);

@@ -1,5 +1,5 @@
 // La revisión sale de los archivos del editor. Si no corresponde, pruebas/test_sitio.cjs falla y dice cuál poner.
-const cache = 'asciiw-editor-05b81406';
+const cache = 'asciiw-editor-628ee659';
 const recursos = [
   'index.html',
   'editor.css',
