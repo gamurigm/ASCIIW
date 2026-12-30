@@ -53,7 +53,12 @@ function comprobarDuracion(archivo, segundos) {
   await p.goto(url); await p.waitForTimeout(800);
   if (fotos) await p.screenshot({path: path.join(fotos, 'pc.png')});
   const poner = (id, valor) => p.$eval(id, (e, v) => { e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); }, valor);
-  const bajar = async boton => { const [d] = await Promise.all([p.waitForEvent('download', {timeout: 110000}), p.click(boton)]); const f = path.join(dir, d.suggestedFilename()); await d.saveAs(f); return f; };
+  const bajar = async (boton, timeout = 110000) => {
+    const [d] = await Promise.all([p.waitForEvent('download', {timeout}), p.click(boton)]);
+    const f = path.join(dir, d.suggestedFilename());
+    await d.saveAs(f);
+    return f;
+  };
   await p.setInputFiles('#archivo', path.join(dir, 'foto.png'));
   // En automático cada letra es la mayor que cabe en 4319 px de ancho, hasta 80 x 120.
   await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('4200 × 6300'));
@@ -158,6 +163,12 @@ function comprobarDuracion(archivo, segundos) {
   tiempos.forEach(([inicio, dura], i) => assert(Math.abs(inicio - i / 30) < 1e-5 && Math.abs(dura - 1 / 30) < 1e-5, `Cuadro ${i}: ${inicio}, ${dura}`));
   const mp4 = fs.readFileSync(bucle); assert(mp4.indexOf('moov') < mp4.indexOf('mdat'));
   await p.selectOption('#lluvia', '2');
+  // En Windows sin GPU los 360 cuadros pueden tardar varios minutos.
+  await p.setInputFiles('#archivo', path.join(dir, 'clip-largo.mp4'));
+  await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('1280 × 720'));
+  const largo = await bajar('#g-video', 360000);
+  assert.equal(medir(largo).replace(/^\w+/, ''), ',1280,720,360');
+  comprobarDuracion(largo, 12);
   await p.setInputFiles('#archivo', path.join(dir, 'clip.mp4'));
   await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('1280 × 720'));
   await p.evaluate(() => {
@@ -172,11 +183,6 @@ function comprobarDuracion(archivo, segundos) {
   const clip = await bajar('#g-video');
   assert.equal(await p.evaluate(() => window.saltos), 0, 'El MP4 volvió a buscar cuadro por cuadro');
   assert.equal(medir(clip).replace(/^\w+/, ''), ',1280,720,30');
-  await p.setInputFiles('#archivo', path.join(dir, 'clip-largo.mp4'));
-  await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('1280 × 720'));
-  const largo = await bajar('#g-video');
-  assert.equal(medir(largo).replace(/^\w+/, ''), ',1280,720,360');
-  comprobarDuracion(largo, 12);
   // Sin sitio, el navegador da por bueno el Blob y solo falla al leerlo.
   await p.evaluate(() => { const leer = Blob.prototype.arrayBuffer; Blob.prototype.arrayBuffer = async () => { Blob.prototype.arrayBuffer = leer; throw new DOMException('', 'NotReadableError'); }; });
   await p.click('#g-video');
