@@ -8,7 +8,7 @@
 [![Android](https://img.shields.io/badge/Android-10%2B-3ddc84?logo=android&logoColor=white)](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW.apk)
 [![Descargas](https://img.shields.io/github/downloads/gamurigm/ASCIIW/total?label=descargas&color=dc2447)](https://github.com/gamurigm/ASCIIW/releases)
 
-[**Android**](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW.apk) · [**Web**](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW-web.zip) · [Terminal](#terminal) · [Desarrollo](docs/desarrollo.md)
+[**Android**](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW.apk) · [**Web**](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW-web.zip) · [**En línea**](https://asciiw.vercel.app/) · [Terminal](#terminal) · [Desarrollo](docs/desarrollo.md)
 
 ![Cuatro escenas hechas con letras: La Gioconda se descifra, un destello cruza el cielo, la noche estrellada salta al hiperespacio y El grito se vuelve ceniza](docs/galeria/portada.webp)
 
@@ -55,6 +55,8 @@ Para dibujar con el dedo o el ratón, pulsa **Pintar**. Prueba **Prisma** con **
 Instala [ASCIIW.apk](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW.apk) en Android 10 o superior. No pide permiso de Internet y guarda en **Galería → ASCIIW**.
 
 ### Web
+
+Úsalo directamente en [asciiw.vercel.app](https://asciiw.vercel.app/) e instálalo como **PWA** desde Chrome o Edge sin ejecutar nada. También funciona sin conexión después de la primera carga.
 
 Descomprime [ASCIIW-web.zip](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW-web.zip) y abre `index.html` en Chrome, en Windows, Linux o macOS. No necesita servidor.
 
