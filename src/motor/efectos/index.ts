@@ -1,5 +1,6 @@
 import type { Efecto } from './efecto';
 import { anamorfico } from './anamorfico';
+import { arcoiris } from './arcoiris';
 import { aurora } from './aurora';
 import { camara } from './camara';
 import { cineNegro } from './cine-negro';
@@ -28,4 +29,5 @@ export const EFECTOS: readonly Efecto[] = [
   anamorfico,
   hiperespacio,
   camara,
+  arcoiris,
 ];

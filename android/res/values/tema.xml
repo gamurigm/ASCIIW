@@ -1,8 +1,10 @@
 <resources>
     <color name="sol">#ffd91a</color>
-    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+    <color name="tinta">#160f00</color>
+    <style name="Tema" parent="android:Theme.Material.NoActionBar">
         <item name="android:statusBarColor">#000000</item>
-        <item name="android:navigationBarColor">#160f00</item>
+        <item name="android:navigationBarColor">@color/tinta</item>
+        <item name="android:colorAccent">@color/sol</item>
         <item name="android:windowBackground">@color/sol</item>
     </style>
 </resources>

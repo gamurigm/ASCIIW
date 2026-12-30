@@ -14,8 +14,9 @@
 
 </div>
 
-- **Trece efectos en bucle** para dar movimiento a una foto o a un video.
-- **PNG en 4K, MP4 o texto**, con el color original o una sola tinta.
+- **Catorce efectos en bucle** para dar movimiento a una foto o a un video.
+- **Color a tu gusto:** el original, doce paletas o tus propias tintas.
+- **PNG en 4K, MP4 o texto.**
 - **Tu propio alfabeto:** letras, números, katakana, bloques o lo que escribas.
 - **Privado:** todo se procesa en tu dispositivo.
 
@@ -27,7 +28,13 @@
 | **Destello anamórfico** | **Hiperespacio** | **Cámara 3D** |
 | ![Un destello azul cruza el cielo tras el caminante](docs/galeria/anamorfico.webp) | ![La noche estrellada se estira entre estelas](docs/galeria/hiperespacio.webp) | ![La cámara se mueve alrededor de La gran ola](docs/galeria/camara.webp) |
 
-También: Lluvia de letras, Aurora, Pulso carmesí, Glitch prisma, Luciérnagas, Eclipse y Tormenta.
+También: Lluvia de letras, Aurora, Pulso carmesí, Glitch prisma, Luciérnagas, Eclipse, Tormenta y Arcoíris.
+
+## Paletas
+
+![La joven de la perla en doce paletas de color](docs/galeria/paletas.webp)
+
+Se eligen en **Color** y se combinan con cualquier efecto.
 
 ## Uso
 

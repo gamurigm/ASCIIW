@@ -16,11 +16,14 @@ export function crearPanel(estado: () => Estado) {
     const quieto = numero('lluvia') === 0,
       { esVideo, medidas, limiteVideo } = estado();
     campo('v-columnas').value = campo('columnas').value;
-    for (const id of ['brillo', 'contraste', 'intensidad'])
+    for (const id of ['brillo', 'contraste', 'intensidad', 'viveza'])
       campo('v-' + id).value = campo(id).value + ' %';
     $('caja-intensidad').hidden = quieto;
     $('caja-propios').hidden = campo('juego').value !== '';
-    $('caja-tinte').hidden = campo('color').value === '0';
+    const color = campo('color').value;
+    $('caja-viveza').hidden = color !== '0';
+    $('caja-tinte').hidden = color !== '1' && color !== '2';
+    $('tinte2').hidden = color !== '2';
     $('caja-segundos').hidden = esVideo || quieto;
     const sinVideo = !esVideo && quieto;
     $('g-video').disabled = !ocupado && sinVideo;

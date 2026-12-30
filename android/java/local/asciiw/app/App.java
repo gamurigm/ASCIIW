@@ -31,6 +31,7 @@ public class App extends Activity {
                 super.onWindowVisibilityChanged(trabajando ? VISIBLE : estado);
             }
         };
+        web.setBackgroundColor(getColor(R.color.tinta)); // Sin esto se ve un destello blanco mientras carga la página.
         setContentView(web);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);

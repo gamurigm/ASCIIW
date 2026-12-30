@@ -1,6 +1,6 @@
 import type { Efecto } from './efecto';
 
-/** Blanco y negro con luz de persiana y humo. Solo sobrevive el rojo, o la tinta elegida. */
+/** Blanco y negro con luz de persiana y humo. Solo sobrevive el rojo, o la tinta elegida. Con una paleta, la plata toma sus tonos. */
 export const cineNegro: Efecto = {
   id: 10,
   nombre: 'Cine negro',
@@ -13,8 +13,8 @@ float foco = banda(q.x - .4 * aspecto.x * sin(a), .9);
 vec2 aire = vec2(cos(a), sin(a));
 float humo = bruma(q * 3.2 + .9 * aire) * bruma(q * 6.5 - 1.3 * aire.yx);
 float sala = mix(1., .3 + foco * (.5 + .7 * persiana), min(1., 1.5 * intensidad));
-float tono = clamp(smoothstep(.08, 1., luz) * sala + .45 * humo * foco * intensidad, 0., .9999);
+float gris = clamp(smoothstep(.08, 1., luz) * sala + .45 * humo * foco * intensidad, 0., .9999);
 // La letra y su brillo bajan juntos. Sin color, la densidad sola no alcanza para modelar una cara.
-s = int(max(tono, .8 * rojo * luz) * float(total));
-ink = mix(vec3(.93, .97, 1.) * (.18 + .82 * tono), unColor ? tinta : vec3(1., .12, .14), rojo);`,
+s = int(max(gris, .8 * rojo * luz) * float(total));
+ink = mix((conPaleta ? tono(gris) : vec3(.93, .97, 1.)) * (.18 + .82 * gris), unColor ? tinta : vec3(1., .12, .14), rojo);`,
 };

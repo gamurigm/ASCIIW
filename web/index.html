@@ -33,8 +33,9 @@
       <option value="">Los míos</option></select></div>
     <div id="caja-propios"><label for="propios">Escribe tus caracteres</label><input id="propios" type="text" maxlength="100" value="ANIME*+." autocomplete="off" spellcheck="false"></div>
     <div class="par">
-      <div><label for="color">Color</label><select id="color"><option value="0">Original</option><option value="1">Uno solo</option></select></div>
-      <div id="caja-tinte"><label for="tinte">Tinta</label><input id="tinte" type="color" value="#ff4d6d"></div>
+      <div><label for="color">Color</label><select id="color"><option value="0">Original</option><option value="1">Uno solo</option><option value="2">Dos colores</option></select></div>
+      <div id="caja-viveza"><div class="fila"><label for="viveza">Viveza</label><output id="v-viveza" for="viveza"></output></div><input id="viveza" type="range" min="0" max="250" step="10" value="100"></div>
+      <div id="caja-tinte"><label for="tinte">Tinta</label><div class="tintas"><input id="tinte2" type="color" value="#2d1b9e" aria-label="Tinta de las sombras" title="Sombras"><input id="tinte" type="color" value="#ff4d6d" title="Luces"></div></div>
     </div>
     <div class="par">
       <div><div class="fila"><label for="brillo">Brillo</label><output id="v-brillo"></output></div><input id="brillo" type="range" min="50" max="250" step="5" value="120"></div>

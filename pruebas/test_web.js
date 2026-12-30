@@ -34,7 +34,8 @@ const assert = require('assert');
   assert(parecido(grande, path.join(dir, 'foto.png')) > .8, 'La imagen guardada no se parece a la foto');
   const fila = pixeles(grande, 'crop=4200:15:0:3000,format=gray', 4200 * 15), columna = x => { let n = 0; for (let y = 0; y < 15; y++) n += fila[y * 4200 + x]; return n; };
   const tinta = [...Array(10)].map((_, i) => { let n = 0; for (let x = i; x < 4200; x += 10) n += columna(x); return n; });
-  assert(Math.min(tinta[0], tinta[9]) * 4 < Math.max(...tinta), 'Las letras no encajan en celdas exactas de 10 px: ' + tinta);
+  // El resplandor también llena los bordes de la celda, pero menos que el trazo. Desalineadas, todas las columnas darían casi lo mismo.
+  assert(Math.min(tinta[0], tinta[9]) * 1.6 < Math.max(...tinta), 'Las letras no encajan en celdas exactas de 10 px: ' + tinta);
   await poner('#columnas', '40'); await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('2160 × 3240'));
   await poner('#columnas', '420'); await p.selectOption('#resolucion', '1440');
   await p.waitForFunction(() => document.querySelector('#estado').textContent.includes('1440 × 2160'));
@@ -65,11 +66,27 @@ const assert = require('assert');
   await p.selectOption('#lluvia', '0');
   assert(await p.isHidden('#intensidad') && await p.isDisabled('#g-video'));
   const efectos = await p.$$eval('#lluvia option', l => l.map(o => o.value));
-  assert.deepEqual(efectos.map(Number).sort((a, b) => a - b), [...Array(14).keys()], 'Los ajustes guardados usan estos números');
+  assert.deepEqual(efectos.map(Number).sort((a, b) => a - b), [...Array(15).keys()], 'Los ajustes guardados usan estos números');
   for (const efecto of efectos.filter(e => e !== '0')) {
     await p.selectOption('#lluvia', efecto);
     assert(await p.isVisible('#intensidad') && await p.isEnabled('#g-video'));
   }
+  // El color medio del dibujo: cada paleta debe dar uno distinto, y sin viveza no queda color.
+  // Sin movimiento el lienzo solo se puede leer en el cuadro en que se dibuja: por eso se pide uno.
+  const media = () => p.evaluate(() => new Promise(ok => { document.querySelector('#brillo').dispatchEvent(new Event('input', {bubbles: true})); requestAnimationFrame(() => {
+    const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 30; g.drawImage(document.querySelector('#lienzo'), 0, 0, 30, 30);
+    const d = g.getImageData(0, 0, 30, 30).data; ok([0, 1, 2].map(k => d.reduce((s, v, i) => i % 4 === k ? s + v : s, 0) / 900)); }); }));
+  await p.selectOption('#lluvia', '0');
+  const vistas = new Map();
+  for (const id of await p.$$eval('#color optgroup option', l => l.map(o => o.value))) {
+    await p.selectOption('#color', id); vistas.set((await media()).map(Math.round).join(), 1);
+  }
+  assert.equal(vistas.size, 12, 'Hay paletas que se ven iguales');
+  await p.selectOption('#color', '2'); await poner('#tinte', '#00ff00'); await poner('#tinte2', '#0000ff');
+  const [r, v, a] = await media(); assert(r < 2 && v > 5 && a > 5, 'Dos colores mezcla otros: ' + [r, v, a]);
+  await p.selectOption('#color', '0'); assert(await p.isHidden('#caja-tinte')); await poner('#viveza', '0');
+  const gris = await media(); assert(Math.max(...gris) - Math.min(...gris) < 1.5, 'Sin viveza queda color: ' + gris); await poner('#viveza', '100');
+  await p.selectOption('#lluvia', '7'); await p.selectOption('#color', '13');
   await poner('#intensidad', '65');
   assert.equal(await p.innerText('#v-intensidad'), '65 %');
   await p.evaluate(() => {
@@ -119,6 +136,7 @@ const assert = require('assert');
   assert.equal(await p.inputValue('#lluvia'), '2');
   assert.equal(await p.inputValue('#intensidad'), '65');
   assert.equal(await p.inputValue('#propios'), 'X<Ñ');
+  assert.deepEqual([await p.inputValue('#color'), await p.inputValue('#tinte2')], ['13', '#0000ff']);
   // Si abrirlo cerró la página la vez anterior, se salta una vez para no quedar en un bucle.
   await p.evaluate(() => localStorage.setItem('asciiw-abriendo', '1')); await p.reload(); await espera('720 × 960');
   await p.reload(); await espera('1280 × 720');
@@ -141,6 +159,11 @@ const assert = require('assert');
     if (dx) assert.notEqual(despues, antes, 'La barra no se mueve con el dedo');
     else { assert(await q.evaluate(() => scrollY) > bajado, 'El panel no bajó'); assert.equal(despues, antes, `Bajar por el panel cambió ${id}`); }
   }
+  // Menú de efectos ordenado: Ninguno, y cada apartado en orden alfabético. En el celular ocupa todo el ancho.
+  const menu = await q.$eval('#lluvia', m => [...m.children].map(e => e.label + ([...e.children].length ? ': ' + [...e.children].map(o => o.text) : '')));
+  assert.deepEqual(menu.map(m => m.split(':')[0]), ['Ninguno', 'Cine', 'Ambiente']);
+  for (const m of menu.slice(1)) { const n = m.split(': ')[1].split(','); assert.deepEqual(n, [...n].sort((a, b) => a.localeCompare(b, 'es'))); }
+  assert(await q.$eval('#lluvia', e => e.offsetWidth > innerWidth * .9), 'El menú de efectos es angosto en el celular');
   await movil.close(); await p.click('#restaurar');
   await p.setViewportSize({width: 360, height: 740}); await p.waitForTimeout(500);
   // Con el zoom activo, un dedo que se sale del dibujo no debe dejar la vista en negro.

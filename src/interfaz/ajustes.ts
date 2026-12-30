@@ -7,6 +7,8 @@ const CAMPOS = [
   'propios',
   'color',
   'tinte',
+  'tinte2',
+  'viveza',
   'brillo',
   'contraste',
   'lluvia',

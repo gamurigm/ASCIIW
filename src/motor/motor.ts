@@ -5,14 +5,19 @@ import { FRAGMENTOS, VERTICES } from './sombreador';
 export type Zona = readonly [x: number, y: number, aumento: number];
 export const COMPLETA: Zona = [0.5, 0.5, 1];
 
-/** Los porcentajes van de 0 a 1 o más. `tinta` solo se usa con `unColor`. */
+/** Los porcentajes van de 0 a 1 o más. */
 export interface Estilo {
   efecto: number;
   intensidad: number;
   brillo: number;
   contraste: number;
+  /** 0 deja la foto en gris y 1 respeta sus colores. */
+  viveza: number;
   tinta: string;
+  /** La escena y las luces de los efectos usan solo `tinta`. */
   unColor: boolean;
+  /** Colores de la escena, de oscuro a claro. Tiene prioridad sobre `unColor`, que sigue mandando en las luces. */
+  paleta?: readonly string[];
 }
 export interface Toma {
   w: number;
@@ -24,6 +29,8 @@ export interface Toma {
   desde?: number;
   filas?: number;
 }
+
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 
 /** Dibuja con WebGL una cuadrícula de colores como letras. */
 export function crearMotor(gl: WebGL2RenderingContext) {
@@ -94,14 +101,17 @@ export function crearMotor(gl: WebGL2RenderingContext) {
       gl.uniform3f(U.medida, w, h, desde + filas);
       gl.uniform2f(U.rejilla, nx, ny);
       gl.uniform3f(U.vista, ...zona);
-      gl.uniform3fv(
-        U.tinta,
-        [1, 3, 5].map((i) => parseInt(estilo.tinta.slice(i, i + 2), 16) / 255),
-      );
+      gl.uniform3fv(U.tinta, rgb(estilo.tinta));
+      gl.uniform1i(U.conPaleta, Number(!!estilo.paleta));
+      if (estilo.paleta) {
+        gl.uniform3fv(U.paleta, estilo.paleta.flatMap(rgb));
+        gl.uniform1i(U.tonos, estilo.paleta.length);
+      }
       gl.uniform1f(U.t, t);
       gl.uniform1f(U.lod, Math.max(0, Math.log2(ANCHO_LETRA / ((w / nx) * zona[2]))));
       gl.uniform1f(U.brillo, estilo.brillo);
       gl.uniform1f(U.contraste, estilo.contraste);
+      gl.uniform1f(U.viveza, estilo.viveza);
       gl.uniform1f(U.piso, total < 10 ? 1 : 0.49);
       gl.uniform1i(U.total, total);
       gl.uniform1i(U.efecto, estilo.efecto);

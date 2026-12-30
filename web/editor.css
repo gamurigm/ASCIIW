@@ -26,6 +26,8 @@
   --tinta: #160f00;
   --rojo: #c8001e;
   --papel: #fff6c9;
+  --campo: #2b2008;
+  --borde: #8d7434;
 }
 * {
   box-sizing: border-box;
@@ -39,9 +41,9 @@ body {
   height: 100svh;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px;
-  color-scheme: light;
-  background: var(--sol);
-  color: var(--tinta);
+  color-scheme: dark;
+  background: var(--tinta);
+  color: var(--papel);
   font:
     500 16px/1.45 'Zen Kaku Gothic New',
     system-ui,
@@ -91,6 +93,9 @@ h1 {
     sans-serif;
   margin: 0;
 }
+h1 {
+  color: var(--sol);
+}
 h1 + p {
   margin: 6px 0 0;
   max-width: 34ch;
@@ -112,7 +117,7 @@ input[type='range'] {
   width: 100%;
   height: 44px;
   margin: 0;
-  accent-color: var(--rojo);
+  accent-color: var(--sol);
   display: block;
 }
 select,
@@ -123,8 +128,8 @@ input[type='text'] {
   padding: 0 12px;
   font: inherit;
   color: inherit;
-  background: var(--papel);
-  border: 2px solid var(--tinta);
+  background: var(--campo);
+  border: 2px solid var(--borde);
   border-radius: 0;
 }
 input[type='color'] {
@@ -132,8 +137,12 @@ input[type='color'] {
   height: 46px;
   margin-top: 6px;
   padding: 4px;
-  background: var(--papel);
-  border: 2px solid var(--tinta);
+  background: var(--campo);
+  border: 2px solid var(--borde);
+}
+.tintas {
+  display: flex;
+  gap: 8px;
 }
 .par {
   display: grid;
@@ -160,9 +169,15 @@ button,
   border: 2px solid var(--tinta);
   cursor: pointer;
 }
-button:hover,
-.boton:hover {
+button:hover {
   background: #fff;
+}
+.boton {
+  background: var(--sol);
+  border-color: var(--sol);
+}
+.boton:hover {
+  background: #ffe763;
 }
 .fuerte {
   background: var(--rojo);
@@ -178,11 +193,13 @@ button:disabled {
 }
 :focus-visible,
 .boton:focus-within {
-  outline: 3px solid var(--tinta);
+  outline: 3px solid var(--papel);
   outline-offset: 3px;
 }
-#lupa:focus-visible {
-  outline-color: var(--sol);
+#lupa {
+  color: var(--papel);
+  background: rgb(22 15 0 / 75%);
+  border-color: var(--borde);
 }
 #archivo {
   position: absolute;
@@ -192,16 +209,18 @@ button:disabled {
 }
 .guardar {
   padding: 16px 24px 20px;
-  background: var(--tinta);
-  color: var(--papel);
+  color-scheme: light;
+  background: var(--sol);
+  color: var(--tinta);
   display: grid;
   gap: 12px;
 }
 .guardar :focus-visible {
-  outline-color: var(--sol);
+  outline-color: var(--tinta);
 }
 .guardar select {
-  color: var(--tinta);
+  background: var(--papel);
+  border-color: var(--tinta);
 }
 .guardar p {
   margin: 0;
@@ -211,10 +230,15 @@ button:disabled {
 progress {
   width: 100%;
   height: 8px;
-  accent-color: var(--sol);
+  accent-color: var(--rojo);
   display: block;
 }
+/* Con una paleta no hay nada más que ajustar: el menú toma la fila entera. */
+.par:has(> #caja-viveza[hidden] + #caja-tinte[hidden]) {
+  grid-template-columns: 1fr;
+}
 .enlace {
+  color: inherit;
   min-height: 44px;
   background: none;
   border: 0;
@@ -241,14 +265,22 @@ progress {
     display: block;
     height: auto;
   }
+  /* El menú de efectos usa todo el ancho: así ningún nombre sale cortado. */
+  .movimiento {
+    grid-template-columns: 1fr;
+  }
+  .movimiento select {
+    padding-inline: 12px;
+  }
   .ajustes {
     overflow: visible;
-    padding: 20px 16px 24px;
+    padding: 18px 16px 20px;
+    gap: 16px;
   }
   .guardar {
     padding: 16px;
   }
   h1 {
-    font-size: 34px;
+    font-size: 30px;
   }
 }

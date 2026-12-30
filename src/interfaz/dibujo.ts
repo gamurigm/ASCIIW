@@ -2,6 +2,7 @@ import type { VideoSample } from 'mediabunny';
 import { cuadricula } from '../exportar/medidas';
 import type { Medio } from '../medios/medio';
 import { crearMotor, type Toma } from '../motor/motor';
+import { PALETAS } from '../motor/paletas';
 import { campo, numero } from './controles';
 
 /** Une el medio abierto, los controles y el motor: lo que se ve es lo que se guarda. */
@@ -46,13 +47,18 @@ export function crearDibujo(gl: WebGL2RenderingContext) {
       medio = nuevo;
     },
     pintar(toma: Toma) {
+      const color = numero('color'),
+        tinta = campo('tinte').value;
       motor.pintar(toma, {
         efecto: numero('lluvia'),
         intensidad: numero('intensidad') / 100,
         brillo: numero('brillo') / 100,
         contraste: numero('contraste') / 100,
-        tinta: campo('tinte').value,
-        unColor: numero('color') === 1,
+        viveza: numero('viveza') / 100,
+        tinta,
+        unColor: color === 1 || color === 2,
+        paleta:
+          color === 2 ? [campo('tinte2').value, tinta] : PALETAS.find((p) => p.id === color)?.colores,
       });
     },
     /** Momento del bucle, de 0 a 1, para un reloj en milisegundos. */

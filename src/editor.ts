@@ -5,22 +5,15 @@ import { crearAjustes, esAjuste } from './interfaz/ajustes';
 import { $, decir, numero } from './interfaz/controles';
 import { crearDibujo } from './interfaz/dibujo';
 import { crearExportacion } from './interfaz/exportacion';
+import { llenarMenus } from './interfaz/menus';
 import { crearPanel } from './interfaz/panel';
 import { crearVista } from './interfaz/vista';
 import { ejemplo } from './medios/ejemplo';
 import { abrirMedio, type Medio } from './medios/medio';
 import { recordar, recuperar } from './medios/memoria';
-import { EFECTOS } from './motor/efectos';
 import { plataforma } from './plataforma';
 
-for (const grupo of ['Cine', 'Ambiente'] as const) {
-  const apartado = Object.assign(document.createElement('optgroup'), { label: grupo });
-  apartado.append(
-    ...EFECTOS.filter((e) => e.grupo === grupo).map((e) => new Option(e.nombre, String(e.id))),
-  );
-  $('lluvia').prepend(apartado);
-}
-$('lluvia').selectedIndex = 0;
+llenarMenus();
 const ajustes = crearAjustes();
 ajustes.recuperar();
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('lluvia').value = '0';

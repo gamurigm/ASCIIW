@@ -1,5 +1,6 @@
 import type { Efecto } from './efectos/efecto';
 import { EFECTOS } from './efectos';
+import { TONOS } from './paletas';
 
 const enFase = (fase: Efecto['fase']) => EFECTOS.filter((e) => e.fase === fase);
 const casos = (fase: Efecto['fase']) =>
@@ -15,17 +16,24 @@ export const FRAGMENTOS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
 uniform sampler2D fuente; uniform sampler2DArray letras;
 uniform vec3 medida; uniform vec2 rejilla; uniform vec3 vista, tinta; // medida: ancho, alto y borde inferior de la franja.
-uniform float t, lod, brillo, contraste, piso, intensidad;
+uniform float t, lod, brillo, contraste, viveza, piso, intensidad;
+uniform vec3 paleta[${TONOS}]; uniform int tonos; // De oscuro a claro. Se usan los primeros: tantos como diga tonos.
 uniform int total, efecto;
-uniform bool unColor;
+uniform bool unColor, conPaleta;
 out vec4 salida;
-const float TAU = 6.28318530718;
+const float TAU = 6.28318530718, RESPLANDOR = .85;
 float azar(int n){ uint x = uint(n) * 2654435769u; x ^= x >> 16; return float((x * 2246822519u) >> 8) / 16777216.; }
 float banda(float d, float ancho){ return 1. - smoothstep(0., ancho, abs(d)); }
 float zigzag(float x) { return abs(fract(x) - .5) * 4. - 1.; }
 vec3 muestra(ivec2 c){
   vec3 color = texelFetch(fuente, clamp(c, ivec2(0), ivec2(rejilla)-1), 0).rgb;
-  return clamp(((color - .5) * contraste + .5) * brillo, 0., 1.);
+  color = clamp(((color - .5) * contraste + .5) * brillo, 0., 1.);
+  return viveza == 1. ? color : clamp(mix(vec3(dot(color, vec3(.299, .587, .114))), color, viveza), 0., 1.);
+}
+vec3 tono(float x){
+  if (!conPaleta) return tinta * (.35 + .65 * x);
+  x = clamp(x, 0., 1.) * float(tonos - 1); int k = min(int(x), tonos - 2);
+  return mix(paleta[k], paleta[k + 1], x - float(k));
 }
 vec3 suave(vec2 u){
   vec2 x = u * rejilla - .5, f = fract(x); ivec2 b = ivec2(floor(x));
@@ -52,6 +60,8 @@ void main(){
   float ruido = (float(h >> 28) - 8.) / 255. * min(1., float(total) / 20.);
   int s = min(int(clamp(luz + ruido, 0., .9999) * float(total)), total - 1);
   vec3 ink = unColor ? tinta * (piso < 1. ? .3 + .7 * luz : luz) : rgb / max(piso, max(rgb.r, max(rgb.g, rgb.b)));
+  // La letra ya oscurece las sombras: si el tono también las apagara, los colores saldrían sucios.
+  if (conPaleta) ink = tono(pow(luz, .7)) * (piso < 1. ? 1. : .15 + .85 * luz);
   ${casos('tinta')}
   if (${enFase('luz')
     .map((e) => `efecto == ${e.id}`)
@@ -69,5 +79,9 @@ void main(){
     ink = mix(ink, unColor ? tinta : color, min(1., fuerza * brilloLocal));
     ink += fuerza * destello * (unColor ? tinta : vec3(1.,.91,.78));
   }
-  salida = vec4(clamp(ink, 0., 1.) * textureLod(letras, vec3(fract(p), float(s)), lod).r, 1);
+  // Cada letra ilumina su celda con una copia borrosa de sí misma. Sin eso, el hueco negro se come media imagen.
+  vec3 letra = vec3(fract(p), float(s));
+  float trazo = textureLod(letras, letra, lod).r;
+  float halo = RESPLANDOR * textureLod(letras, letra, max(lod + 1., 3.5)).r;
+  salida = vec4(clamp(ink, 0., 1.) * (trazo + halo * (1. - trazo)), 1);
 }`;
