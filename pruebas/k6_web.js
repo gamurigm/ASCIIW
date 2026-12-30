@@ -5,7 +5,7 @@
  * igual que un navegador real haría en la primera visita (sin caché).
  *
  * Ataca el balanceador de despliegue/, que registra cada petición; se ve en
- * vivo con despliegue/visitas.sh. Los pasos están en despliegue/LEEME.md.
+ * vivo con despliegue/visitas.sh carga. Los pasos están en despliegue/LEEME.md.
  *
  * Uso:
  *   k6 run pruebas/k6_web.js                                       (sin límite)
@@ -19,6 +19,9 @@ import { Rate, Trend } from 'k6/metrics';
 // ── Configuración ────────────────────────────────────────────────────────────
 
 const BASE_URL = __ENV.BASE_URL || 'http://127.0.0.1:8090';
+
+// k6 no pide compresión por su cuenta; un navegador sí.
+const NAVEGADOR = { headers: { 'Accept-Encoding': 'gzip, deflate, br' } };
 
 // Métricas personalizadas
 const tasaErrores   = new Rate('tasa_errores');
@@ -69,6 +72,7 @@ export default function () {
     // 1. Página principal
     group('index.html', () => {
       const res = http.get(`${BASE_URL}/`, {
+        ...NAVEGADOR,
         tags: { recurso: 'html' },
       });
 
@@ -83,7 +87,7 @@ export default function () {
     // 2. Assets en paralelo (igual que un navegador los pide)
     group('assets estaticos', () => {
       const urls = ASSETS.slice(1).map(ruta => `${BASE_URL}${ruta}`);
-      const respuestas = http.batch(urls.map(url => ['GET', url]));
+      const respuestas = http.batch(urls.map(url => ['GET', url, null, NAVEGADOR]));
 
       respuestas.forEach((res, i) => {
         const ruta = ASSETS.slice(1)[i];
