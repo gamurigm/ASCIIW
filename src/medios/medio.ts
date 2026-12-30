@@ -34,7 +34,7 @@ export async function abrirMedio(archivo: File): Promise<Medio> {
       video.onerror = mal;
       video.load();
     });
-    if (!video.videoWidth) throw Error('sin imagen');
+    if (!video.videoWidth) throw new Error('sin imagen');
   } catch (error) {
     cerrar();
     throw error;

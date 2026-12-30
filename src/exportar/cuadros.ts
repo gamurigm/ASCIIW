@@ -32,14 +32,14 @@ const marca = (video: HTMLVideoElement) => {
     f.close();
     return t;
   } catch {
-    return NaN;
+    return Number.NaN;
   }
 };
 
 async function irA(video: HTMLVideoElement, segundo: number, anterior: number) {
   await new Promise<void>((ok, mal) => {
     video.onseeked = () => ok();
-    video.onerror = () => mal(Error('El video está dañado.'));
+    video.onerror = () => mal(new Error('El video está dañado.'));
     video.currentTime = segundo;
   });
   // Un video de menos cuadros por segundo repite de verdad: por eso la espera es corta.
@@ -54,7 +54,7 @@ async function irA(video: HTMLVideoElement, segundo: number, anterior: number) {
 /** Entrega los cuadros en orden. Lee el MP4 en secuencia y, si no se puede, busca cada cuadro en el reproductor. */
 export async function* leerCuadros({ video, archivo }: Medio, total: number): AsyncGenerator<Cuadro> {
   const muestras = video && archivo && window.VideoDecoder ? secuencia(archivo, total) : undefined;
-  let anterior = NaN;
+  let anterior = Number.NaN;
   try {
     for (let i = 0; i < total; i++) {
       const muestra = (await muestras?.next())?.value;

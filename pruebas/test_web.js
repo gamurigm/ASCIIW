@@ -66,16 +66,17 @@ const assert = require('assert');
   await p.selectOption('#lluvia', '0');
   assert(await p.isHidden('#intensidad') && await p.isDisabled('#g-video'));
   const efectos = await p.$$eval('#lluvia option', l => l.map(o => o.value));
-  assert.deepEqual(efectos.map(Number).sort((a, b) => a - b), [...Array(15).keys()], 'Los ajustes guardados usan estos números');
+  assert.deepEqual(efectos.map(Number).sort((a, b) => a - b), [...new Array(15).keys()], 'Los ajustes guardados usan estos números');
   for (const efecto of efectos.filter(e => e !== '0')) {
     await p.selectOption('#lluvia', efecto);
     assert(await p.isVisible('#intensidad') && await p.isEnabled('#g-video'));
   }
   // El color medio del dibujo: cada paleta debe dar uno distinto, y sin viveza no queda color.
   // Sin movimiento el lienzo solo se puede leer en el cuadro en que se dibuja: por eso se pide uno.
-  const media = () => p.evaluate(() => new Promise(ok => { document.querySelector('#brillo').dispatchEvent(new Event('input', {bubbles: true})); requestAnimationFrame(() => {
+  const media = () => p.evaluate(async () => {
+    document.querySelector('#brillo').dispatchEvent(new Event('input', {bubbles: true})); await new Promise(requestAnimationFrame);
     const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 30; g.drawImage(document.querySelector('#lienzo'), 0, 0, 30, 30);
-    const d = g.getImageData(0, 0, 30, 30).data; ok([0, 1, 2].map(k => d.reduce((s, v, i) => i % 4 === k ? s + v : s, 0) / 900)); }); }));
+    const d = g.getImageData(0, 0, 30, 30).data; return [0, 1, 2].map(k => d.reduce((s, v, i) => i % 4 === k ? s + v : s, 0) / 900); });
   await p.selectOption('#lluvia', '0');
   const vistas = new Map();
   for (const id of await p.$$eval('#color optgroup option', l => l.map(o => o.value))) {

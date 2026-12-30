@@ -1,5 +1,5 @@
 #![no_std]
-use core::arch::wasm32::*;
+use core::arch::wasm32::{i8x16_shuffle, u8x16_splat, u8x16_sub, unreachable, v128_and, v128_load, v128_store};
 
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! { unreachable() }

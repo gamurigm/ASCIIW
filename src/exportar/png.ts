@@ -9,10 +9,7 @@ function trozoPng(tipo: string, datos: Uint8Array) {
   const t = new Uint8Array(datos.length + 12),
     v = new DataView(t.buffer);
   v.setUint32(0, datos.length);
-  t.set(
-    Array.from(tipo, (c) => c.charCodeAt(0)),
-    4,
-  );
+  t.set(new TextEncoder().encode(tipo), 4);
   t.set(datos, 8);
   let c = -1;
   for (let i = 4; i < datos.length + 8; i++) c = (c >>> 8) ^ CRC[(c ^ t[i]) & 255];
@@ -28,7 +25,7 @@ export async function crearPng(
   pintar: (desde: number, filas: number) => void,
 ) {
   if (!window.CompressionStream)
-    throw Error('Este navegador no crea la imagen. Actualízalo o usa Chrome.');
+    throw new Error('Este navegador no crea la imagen. Actualízalo o usa Chrome.');
   const FILAS = 256,
     conversor = await crearConversor(w, FILAS),
     cabeza = new Uint8Array(13),
@@ -41,7 +38,11 @@ export async function crearPng(
     entrada = zlib.writable.getWriter(),
     lector = zlib.readable.getReader();
   const comprimido = (async () => {
-    for (let r; !(r = await lector.read()).done;) partes.push(trozoPng('IDAT', r.value));
+    let r = await lector.read();
+    while (!r.done) {
+      partes.push(trozoPng('IDAT', r.value));
+      r = await lector.read();
+    }
   })();
   const marco = gl.createFramebuffer(),
     memoriaGpu = gl.createRenderbuffer();
@@ -55,7 +56,7 @@ export async function crearPng(
       pintar(y, n);
       gl.readPixels(0, 0, w, n, gl.RGBA, gl.UNSIGNED_BYTE, conversor.px);
       if (gl.getError() || gl.isContextLost())
-        throw Error('Este dispositivo no admite esa resolución. Elige una menor.');
+        throw new Error('Este dispositivo no admite esa resolución. Elige una menor.');
       await entrada.write(conversor.convertir(n));
       await respiro();
     }

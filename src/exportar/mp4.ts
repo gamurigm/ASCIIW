@@ -49,7 +49,7 @@ export async function crearMp4({
     target: new StreamTarget(destino, { chunked: true }),
   });
   const sinCodificar = () => {
-    throw Error('El dispositivo no pudo crear el video. Elige una resolución menor.');
+    throw new Error('El dispositivo no pudo crear el video. Elige una resolución menor.');
   };
   try {
     // 0,8 bits por píxel: medido, con menos se ensucian las letras y con más no se nota.
@@ -62,7 +62,7 @@ export async function crearMp4({
       bitrate,
     });
     const pista = new CanvasSource(lienzo, {
-      codec: codec[0] === 'a' ? 'avc' : 'vp9',
+      codec: codec.startsWith('avc') ? 'avc' : 'vp9',
       fullCodecString: codec,
       hardwareAcceleration,
       quality: new Quality({ bitrate }),
@@ -85,7 +85,7 @@ export async function crearMp4({
         ultimoRespiro = performance.now();
       }
     }
-    if (cancelado()) throw Error('Video cancelado.');
+    if (cancelado()) throw new Error('Video cancelado.');
     await salida.finalize().catch(sinCodificar);
     return mp4;
   } finally {

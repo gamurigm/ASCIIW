@@ -14,7 +14,7 @@ export function crearDibujo(gl: WebGL2RenderingContext, ajustes: Ajustes) {
 
   // Un punto por letra: es todo lo que necesita la GPU, aunque la foto tenga 12 megapíxeles.
   function muestrear(columnas = ajustes.columnas, muestra?: VideoSample) {
-    if (!medio) throw Error('Abre una imagen o un video.');
+    if (!medio) throw new Error('Abre una imagen o un video.');
     const [nx, ny] = cuadricula(medio.ancho, medio.alto, columnas);
     if (celdas.width !== nx || celdas.height !== ny) {
       celdas.width = nx;

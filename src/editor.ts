@@ -60,7 +60,7 @@ function iniciar(gl: WebGL2RenderingContext) {
     decir('Abriendo…');
     try {
       mostrar(await abrirMedio(archivo));
-      if (nuevo) recordar(archivo);
+      if (nuevo) void recordar(archivo);
       return true;
     } catch {
       decir('No se pudo abrir ese archivo. Prueba con JPG, PNG, WebP o MP4.');
@@ -92,7 +92,7 @@ function iniciar(gl: WebGL2RenderingContext) {
     );
   }
 
-  empezar();
+  void empezar();
   resolucionFluida().then(
     (r) => {
       if (!r) return;
@@ -126,7 +126,7 @@ function iniciar(gl: WebGL2RenderingContext) {
   });
   $('archivo').addEventListener('change', () => {
     const entrada = $('archivo');
-    abrir(entrada.files?.[0]);
+    void abrir(entrada.files?.[0]);
     entrada.value = '';
   });
   $('g-imagen').addEventListener('click', exportacion.guardarImagen);
@@ -149,7 +149,7 @@ function iniciar(gl: WebGL2RenderingContext) {
   addEventListener('drop', (e) => {
     e.preventDefault();
     escena.classList.remove('soltar');
-    abrir(e.dataTransfer?.files[0]);
+    void abrir(e.dataTransfer?.files[0]);
   });
   addEventListener('paste', (e) => abrir(e.clipboardData?.files[0]));
   $('lienzo').addEventListener('webglcontextlost', (e) => e.preventDefault());

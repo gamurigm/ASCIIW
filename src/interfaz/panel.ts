@@ -8,6 +8,19 @@ interface Estado {
   limiteVideo: number;
 }
 
+function habilitar(si: boolean, conVideo: boolean) {
+  for (const e of $('panel').elements)
+    if (
+      e instanceof HTMLButtonElement ||
+      e instanceof HTMLInputElement ||
+      e instanceof HTMLSelectElement
+    )
+      e.disabled = !si && !(conVideo && e.id === 'g-video');
+  $('g-video').textContent = conVideo ? 'Cancelar' : 'Guardar video';
+  $('avance').hidden = !conVideo;
+  $('avance').value = 0;
+}
+
 /** Muestra en el panel los valores, las opciones que aplican y las medidas de salida. */
 export function crearPanel(estado: () => Estado) {
   let ocupado = false;
@@ -37,19 +50,6 @@ export function crearPanel(estado: () => Estado) {
         partes.push(`Este dispositivo solo reproduce fluido hasta ${limiteVideo}p.`);
     }
     decir(partes.join(' '));
-  }
-
-  function habilitar(si: boolean, conVideo: boolean) {
-    for (const e of $('panel').elements)
-      if (
-        e instanceof HTMLButtonElement ||
-        e instanceof HTMLInputElement ||
-        e instanceof HTMLSelectElement
-      )
-        e.disabled = !si && !(conVideo && e.id === 'g-video');
-    $('g-video').textContent = conVideo ? 'Cancelar' : 'Guardar video';
-    $('avance').hidden = !conVideo;
-    $('avance').value = 0;
   }
 
   return {

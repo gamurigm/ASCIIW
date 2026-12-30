@@ -45,10 +45,10 @@ export function crearExportacion(dibujo: Dibujo, vista: Vista, panel: Panel, med
 
   async function crearVideo() {
     const { medio } = dibujo;
-    if (!medio) throw Error('Abre una imagen o un video.');
+    if (!medio) throw new Error('Abre una imagen o un video.');
     const { video } = medio;
     if (video && !Number.isFinite(video.duration))
-      throw Error('Ese video no indica su duración. Conviértelo a MP4 primero.');
+      throw new Error('Ese video no indica su duración. Conviértelo a MP4 primero.');
     video?.pause();
     const duracion = video ? Math.min(video.duration, MAX_VIDEO) : dibujo.ajustes.segundos;
     const total = Math.max(1, Math.round(duracion * FPS)),
@@ -72,7 +72,7 @@ export function crearExportacion(dibujo: Dibujo, vista: Vista, panel: Panel, med
         if (lienzo.height !== h) lienzo.height = h;
         dibujo.pintar({ w, h, t: (i % vuelta) / vuelta });
         if (gl.isContextLost() || gl.drawingBufferWidth !== w || gl.drawingBufferHeight !== h)
-          throw Error('Este dispositivo no admite esa resolución. Elige una menor.');
+          throw new Error('Este dispositivo no admite esa resolución. Elige una menor.');
       },
       avance(fraccion) {
         panel.avanzar(fraccion);
@@ -106,7 +106,7 @@ export function crearExportacion(dibujo: Dibujo, vista: Vista, panel: Panel, med
         try {
           return await crearVideo();
         } finally {
-          pantalla?.release();
+          void pantalla?.release();
         }
       });
       dibujo.medio?.video?.play().catch(() => {});

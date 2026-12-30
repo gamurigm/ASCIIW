@@ -73,6 +73,9 @@ body {
   position: absolute;
   right: 16px;
   bottom: 16px;
+  color: var(--papel);
+  background: rgb(22 15 0 / 75%);
+  border-color: var(--borde);
 }
 form {
   display: grid;
@@ -92,8 +95,6 @@ h1 {
     Impact,
     sans-serif;
   margin: 0;
-}
-h1 {
   color: var(--sol);
 }
 h1 + p {
@@ -195,11 +196,6 @@ button:disabled {
 .boton:focus-within {
   outline: 3px solid var(--papel);
   outline-offset: 3px;
-}
-#lupa {
-  color: var(--papel);
-  background: rgb(22 15 0 / 75%);
-  border-color: var(--borde);
 }
 #archivo {
   position: absolute;

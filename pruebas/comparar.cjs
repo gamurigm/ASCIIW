@@ -41,7 +41,7 @@ async function abrir(navegador, web) {
   const distintas = [];
   let total = 0;
   const comparar = async (nombre, tomar) => {
-    const [antes, ahora] = await Promise.all(paginas.map(tomar));
+    const [antes, ahora] = await Promise.all(paginas.map((p) => tomar(p)));
     total++;
     if (antes !== ahora) distintas.push(nombre);
   };

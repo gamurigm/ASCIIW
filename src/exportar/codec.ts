@@ -13,7 +13,7 @@ export async function elegirCodec(base: Omit<VideoEncoderConfig, 'codec'>) {
     const config: VideoEncoderConfig = { ...base, ...c };
     if ((await VideoEncoder.isConfigSupported(config).catch(() => null))?.supported) return config;
   }
-  throw Error('Este dispositivo no crea video a esa resolución. Elige una menor.');
+  throw new Error('Este dispositivo no crea video a esa resolución. Elige una menor.');
 }
 
 /** Por encima de este tamaño el dispositivo no usa su chip de video: crea lento y reproduce a tirones. */

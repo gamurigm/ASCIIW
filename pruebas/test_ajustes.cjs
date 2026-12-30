@@ -1,15 +1,18 @@
 // Lo que la persona elige en la página, hasta lo que recibe el motor. Sin navegador.
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { tmpdir } = require('node:os');
 const { buildSync } = require('esbuild');
 const contents = `export { interpretar } from './src/interfaz/ajustes'; export { medir } from './src/exportar/medidas';`;
-const [{ text }] = buildSync({
+const dir = fs.mkdtempSync(`${tmpdir()}/asciiw-ajustes-`);
+buildSync({
   stdin: { contents, resolveDir: `${__dirname}/..` },
   bundle: true,
-  write: false,
-  format: 'iife',
-  globalName: 'editor',
-}).outputFiles;
-const { interpretar, medir } = new Function(`${text}; return editor;`)();
+  format: 'cjs',
+  outfile: `${dir}/editor.cjs`,
+});
+const { interpretar, medir } = require(`${dir}/editor.cjs`);
+fs.rmSync(dir, { recursive: true });
 
 const textos = {
   columnas: '80', juego: '01', propios: 'ANIME', color: '0', tinte: '#ff4d6d', tinte2: '#2d1b9e', viveza: '100',

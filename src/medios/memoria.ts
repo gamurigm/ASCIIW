@@ -4,7 +4,7 @@ function memoria(archivo?: File | null) {
   return new Promise<File | null | undefined>((ok, mal) => {
     const base = indexedDB.open('asciiw');
     base.onupgradeneeded = () => base.result.createObjectStore('archivos');
-    base.onerror = () => mal(base.error);
+    base.onerror = () => mal(base.error!);
     base.onsuccess = () => {
       const t = base.result.transaction('archivos', archivo === undefined ? 'readonly' : 'readwrite'),
         s = t.objectStore('archivos');
@@ -15,7 +15,7 @@ function memoria(archivo?: File | null) {
       };
       t.onabort = () => {
         base.result.close();
-        mal(t.error);
+        mal(t.error!);
       };
     };
   });

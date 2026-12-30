@@ -76,7 +76,10 @@ export function ejemplo(): Medio {
     g.stroke();
   }
   let n = 7;
-  const r = () => (n = (n * 16807) % 2147483647) / 2147483647;
+  const r = () => {
+    n = (n * 16807) % 2147483647;
+    return n / 2147483647;
+  };
   for (const [x, y, dx, dy, cuantos] of [
     [690, 120, 230, 85, 90],
     [590, 240, 90, 50, 26],

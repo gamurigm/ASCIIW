@@ -30,7 +30,7 @@ export interface Toma {
   filas?: number;
 }
 
-const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+const rgb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255);
 
 /** Dibuja con WebGL una cuadrícula de colores como letras. */
 export function crearMotor(gl: WebGL2RenderingContext) {
@@ -45,7 +45,8 @@ export function crearMotor(gl: WebGL2RenderingContext) {
     gl.attachShader(p, s);
   }
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error('Sombreador: ' + gl.getProgramInfoLog(p));
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+    throw new Error('Sombreador: ' + gl.getProgramInfoLog(p));
   gl.useProgram(p);
   const U = new Proxy<Record<string, WebGLUniformLocation | null>>(
     {},
