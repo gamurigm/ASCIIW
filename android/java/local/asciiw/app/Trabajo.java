@@ -35,7 +35,12 @@ public class Trabajo extends Service {
     // Android exige mostrar el aviso siempre, incluso cuando la orden es terminar.
     @Override public int onStartCommand(Intent orden, int marcas, int id) {
         int avance = orden.getIntExtra("avance", 0);
-        startForeground(EN_CURSO, aviso(this, "Creando tu archivo", Math.max(0, avance), new Intent(this, App.class)));
+        try {
+            startForeground(EN_CURSO, aviso(this, "Creando tu archivo", Math.max(0, avance), new Intent(this, App.class)));
+        } catch (IllegalStateException e) {
+            // Con el teléfono muy cargado la orden llega tarde y, si ya se salió de la app, Android la rechaza.
+            stopSelf(); // El trabajo sigue sin el servicio mientras Android no cierre la app.
+        }
         if (avance < 0) stopSelf();
         return START_NOT_STICKY;
     }

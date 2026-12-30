@@ -1,0 +1,67 @@
+# Desarrollo
+
+## Estructura
+
+```text
+src/                Editor compartido por web y Android (TypeScript)
+├── editor.ts       Punto de entrada: crea los módulos y los une
+├── interfaz/       Controles, ajustes, vista previa, panel y botones de guardar
+├── motor/          Dibujo con WebGL 2
+│   └── efectos/    Un archivo por efecto
+├── exportar/       Medidas, PNG, MP4, códecs y lectura de cuadros
+├── medios/         Abrir fotos y videos, y recordar el último
+└── plataforma/     Guardar y copiar en Android, Claude o el navegador
+rust/               Conversión SIMD de píxeles para el PNG
+web/                Página lista para abrir, con el JavaScript compilado
+android/            App: actividad, Galería y servicio en segundo plano
+windows/            Conversor de Python y FFmpeg con motor en C++
+pruebas/            Pruebas de web, Rust y Windows
+```
+
+Lo que varía está detrás de una interfaz, para añadir sin tocar el resto:
+
+- **Un efecto:** crea su archivo en [efectos](../src/motor/efectos/) y súmalo a [index.ts](../src/motor/efectos/index.ts). El menú y el sombreador lo toman de ahí. [efecto.ts](../src/motor/efectos/efecto.ts) explica qué puede usar.
+- **Una plataforma:** cumple [plataforma.ts](../src/plataforma/plataforma.ts) y añádela a [index.ts](../src/plataforma/index.ts).
+- **Otra forma de leer video:** [cuadros.ts](../src/exportar/cuadros.ts) entrega los cuadros uno a uno. El creador de MP4 no sabe de dónde salen.
+
+## Editor
+
+Usa Node.js 20 o posterior y ejecuta `npm ci`.
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run check` | Comprueba los tipos en modo estricto |
+| `npm run build` | Comprueba los tipos y genera `web/editor.js` |
+| `npm run format` | Aplica Prettier a `src/` y `web/editor.css` |
+| `npm test` | Recompila y ejecuta las pruebas en Chrome. Necesita FFmpeg y FFprobe |
+| `npm run wasm` | Compila `rust/png.rs`. Necesita `rustup target add wasm32-unknown-unknown` |
+
+Incluye `web/editor.js` en el mismo commit que los cambios de TypeScript: la página se abre directamente desde el disco.
+
+- **Video:** Mediabunny y WebCodecs leen los cuadros en secuencia. Si no pueden, se usa el reproductor del navegador. Cada letra ocupa al menos 9 píxeles de ancho en el MP4, así que un video de 720 píxeles de ancho admite 80 letras por fila.
+- **PNG:** WebGL escribe en la memoria de WebAssembly y Rust convierte cada franja a RGB. Sin SIMD se usa TypeScript. La prueba compara los bytes de ambas rutas.
+
+## Android
+
+Ejecuta `npm run build` si cambiaste TypeScript. Después:
+
+```powershell
+pwsh -File android/compilar.ps1
+```
+
+Necesita PowerShell 7.3, JDK 21, Android SDK 36, Build Tools 36.0.0 y la clave de depuración de Android Studio en `%USERPROFILE%\.android\debug.keystore`. `ANDROID_HOME` y `JAVA_HOME` indican otras rutas. El APK se firma con esa clave de depuración, y cada versión publica su [SHA-256](https://github.com/gamurigm/ASCIIW/releases/latest/download/SHA256SUMS.txt).
+
+## Windows
+
+| Entrada | Lanzador | Salida junto al original |
+| --- | --- | --- |
+| Foto | `convertir.cmd` | PNG y TXT |
+| Foto | `live.cmd` | MP4 en bucle de 10 segundos |
+| Video, GIF o WebP animado | Cualquiera | MP4 con el movimiento original |
+
+`--columnas`, `--resolucion` (720, 1080, 1440 o 2160) y `--segundos` (de 1 a 600) cambian los valores automáticos. Los lanzadores no sobrescriben resultados. Usar `ascii.exe` directamente recorta el fondo a 16:9 y sí reemplaza sus archivos.
+
+```powershell
+.\compilar.cmd
+python -B pruebas/test_convertir.py
+```

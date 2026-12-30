@@ -1,4 +1,4 @@
-// Uso: node web/test_web.js [carpeta para capturas]. Necesita npm ci, Chrome, FFmpeg y FFprobe.
+// Uso: node pruebas/test_web.js [carpeta para capturas]. Necesita npm ci, Chrome, FFmpeg y FFprobe.
 const {execFileSync: correr} = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const {chromium} = require('playwright');
 const assert = require('assert');
@@ -19,7 +19,7 @@ const assert = require('assert');
   };
   const navegador = await chromium.launch({channel: 'chrome', args: ['--enable-unsafe-swiftshader']});
   const errores = [];
-  const url = 'file:///' + path.join(__dirname, 'index.html').replaceAll('\\', '/');
+  const url = 'file:///' + path.join(__dirname, '..', 'web', 'index.html').replaceAll('\\', '/');
   const p = await navegador.newPage({viewport: {width: 1280, height: 800}});
   p.setDefaultTimeout(15000); p.on('pageerror', e => errores.push(e.message)); p.on('console', m => m.type() === 'error' && errores.push(m.text()));
   await p.goto(url); await p.waitForTimeout(800);
@@ -64,7 +64,9 @@ const assert = require('assert');
   assert.equal(await p.inputValue('#columnas'), '420');
   await p.selectOption('#lluvia', '0');
   assert(await p.isHidden('#intensidad') && await p.isDisabled('#g-video'));
-  for (const efecto of ['2','3','4','5','6','7']) {
+  const efectos = await p.$$eval('#lluvia option', l => l.map(o => o.value));
+  assert.deepEqual(efectos.map(Number).sort((a, b) => a - b), [...Array(14).keys()], 'Los ajustes guardados usan estos números');
+  for (const efecto of efectos.filter(e => e !== '0')) {
     await p.selectOption('#lluvia', efecto);
     assert(await p.isVisible('#intensidad') && await p.isEnabled('#g-video'));
   }

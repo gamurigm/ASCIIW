@@ -2,11 +2,11 @@
   "name": "asciiw",
   "private": true,
   "scripts": {
-    "test": "npm run build && node rust/test_png.cjs && node web/test_web.js",
+    "test": "npm run build && node pruebas/test_png.cjs && node pruebas/test_web.js",
     "check": "tsc",
     "build": "npm run check && esbuild src/editor.ts --bundle --minify --target=es2020 --loader:.wasm=binary --outfile=web/editor.js",
     "format": "prettier --write src web/editor.css",
-    "wasm": "rustc rust/png.rs --crate-type cdylib --target wasm32-unknown-unknown -C opt-level=3 -C target-feature=+simd128 -C panic=abort -C strip=symbols -o src/png.wasm"
+    "wasm": "rustc rust/png.rs --crate-type cdylib --target wasm32-unknown-unknown -C opt-level=3 -C target-feature=+simd128 -C panic=abort -C strip=symbols -o src/exportar/png.wasm"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

@@ -1,26 +1,5 @@
+import { crearConversor } from './pixeles';
 import { respiro } from './respiro';
-import wasm from './png.wasm';
-async function prepararSimd(w: number, h: number) {
-  try {
-    const { instance } = await WebAssembly.instantiate(wasm);
-    const { memory, rgb } = instance.exports as {
-      memory: WebAssembly.Memory;
-      rgb: (src: number, dst: number, w: number, h: number) => void;
-    };
-    const bytes = w * h * 4;
-    const inicio = memory.grow(Math.ceil((bytes + (w * 3 + 1) * h) / 65536)) * 65536;
-    const px = new Uint8Array(memory.buffer, inicio, bytes);
-    return {
-      px,
-      convertir(n: number) {
-        rgb(inicio, inicio + bytes, w, n);
-        return new Uint8Array(memory.buffer, inicio + bytes, (w * 3 + 1) * n);
-      },
-    };
-  } catch {
-    return null;
-  } // Sin SIMD se conserva el conversor de TypeScript.
-}
 
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => {
   for (let k = 0; k < 8; k++) n = n & 1 ? (n >>> 1) ^ 0xedb88320 : n >>> 1;
@@ -51,8 +30,7 @@ export async function crearPng(
   if (!window.CompressionStream)
     throw Error('Este navegador no crea la imagen. Actualízalo o usa Chrome.');
   const FILAS = 256,
-    simd = await prepararSimd(w, FILAS),
-    px = simd?.px ?? new Uint8Array(w * FILAS * 4),
+    conversor = await crearConversor(w, FILAS),
     cabeza = new Uint8Array(13),
     v = new DataView(cabeza.buffer);
   v.setUint32(0, w);
@@ -75,21 +53,10 @@ export async function crearPng(
     for (let y = 0; y < h; y += FILAS) {
       const n = Math.min(FILAS, h - y);
       pintar(y, n);
-      gl.readPixels(0, 0, w, n, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      gl.readPixels(0, 0, w, n, gl.RGBA, gl.UNSIGNED_BYTE, conversor.px);
       if (gl.getError() || gl.isContextLost())
         throw Error('Este dispositivo no admite esa resolución. Elige una menor.');
-      // WebGL entrega primero la fila de abajo. Cada fila del PNG empieza con un 0: sin filtro.
-      const filas = simd?.convertir(n) ?? new Uint8Array((w * 3 + 1) * n);
-      if (!simd)
-        for (let f = n - 1, k = 0; f >= 0; f--) {
-          k++;
-          for (let i = f * w * 4, fin = i + w * 4; i < fin; i += 4) {
-            filas[k++] = px[i];
-            filas[k++] = px[i + 1];
-            filas[k++] = px[i + 2];
-          }
-        }
-      await entrada.write(filas);
+      await entrada.write(conversor.convertir(n));
       await respiro();
     }
     await entrada.close();

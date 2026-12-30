@@ -5,29 +5,20 @@ import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
-import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.MediaStore;
-import android.util.Base64;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import java.io.IOException;
-import java.io.OutputStream;
 
+/** Pantalla única: muestra el editor web y lo conecta con el teléfono. */
 public class App extends Activity {
-    // WebCodecs exige HTTPS. Esta dirección no existe: los archivos salen del propio APK.
-    private static final String SITIO = "https://asciiw.invalid/";
     private WebView web;
     private ValueCallback<Uri[]> eleccion;
     private volatile boolean trabajando, visible;
@@ -46,25 +37,11 @@ public class App extends Activity {
         web.getSettings().setTextZoom(100);
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.addJavascriptInterface(new Puente(), "Android");
-        web.setWebViewClient(new WebViewClient() {
-            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-                String url = r.getUrl().toString();
-                if (!url.startsWith(SITIO)) return null;
-                String ruta = r.getUrl().getPath().substring(1);
-                String tipo = ruta.endsWith(".html") ? "text/html" : ruta.endsWith(".css") ? "text/css" : ruta.endsWith(".js") ? "text/javascript" : "font/woff2";
-                try {
-                    return new WebResourceResponse(tipo, ruta.endsWith(".woff2") ? null : "utf-8", getAssets().open(ruta));
-                } catch (IOException e) {
-                    return new WebResourceResponse("text/plain", "utf-8", 404, "No existe", null, null);
-                }
-            }
+        web.setWebViewClient(new Sitio(getAssets()) {
             // Con poca memoria Android puede cerrar solo la página. Se vuelve a abrir con el último archivo.
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
                 recreate();
                 return true;
-            }
-            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                return !r.getUrl().toString().startsWith(SITIO);
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -77,7 +54,7 @@ public class App extends Activity {
                 return true;
             }
         });
-        web.loadUrl(SITIO + "index.html");
+        web.loadUrl(Sitio.INICIO);
     }
 
     @Override protected void onActivityResult(int pedido, int resultado, Intent datos) {
@@ -102,63 +79,18 @@ public class App extends Activity {
         super.onDestroy();
     }
 
+    // Lo que la página puede pedir. src/plataforma/android.ts es la otra mitad.
     private class Puente {
-        private Uri destino;
-        private OutputStream salida;
-        private String formato;
+        private final Galeria galeria = new Galeria(getContentResolver());
 
-        @JavascriptInterface public boolean abrir(String nombre, String tipo) {
-            formato = tipo;
-            boolean video = tipo.startsWith("video/");
-            ContentValues v = new ContentValues();
-            v.put(MediaStore.MediaColumns.DISPLAY_NAME, nombre);
-            v.put(MediaStore.MediaColumns.MIME_TYPE, tipo);
-            v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/ASCIIW");
-            v.put(MediaStore.MediaColumns.IS_PENDING, 1);
-            try {
-                destino = getContentResolver().insert(video ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                        : MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
-                salida = destino == null ? null : getContentResolver().openOutputStream(destino);
-                return salida != null;
-            } catch (IOException | RuntimeException e) {
-                return false;
-            }
-        }
-
-        @JavascriptInterface public boolean escribir(String base64) {
-            try {
-                salida.write(Base64.decode(base64, Base64.DEFAULT));
-                return true;
-            } catch (IOException | RuntimeException e) {
-                return false;
-            }
-        }
-
-        // Un archivo incompleto se borra: no debe aparecer en la Galería.
+        @JavascriptInterface public boolean abrir(String nombre, String tipo) { return galeria.abrir(nombre, tipo); }
+        @JavascriptInterface public boolean escribir(String base64) { return galeria.escribir(base64); }
         @JavascriptInterface public boolean cerrar(boolean bien) {
-            try {
-                if (salida != null) salida.close();
-            } catch (IOException e) {
-                bien = false;
-            }
-            if (destino != null) {
-                if (bien) {
-                    ContentValues v = new ContentValues();
-                    v.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                    getContentResolver().update(destino, v, null, null);
-                    if (!visible) {
-                        Intent ver = new Intent(Intent.ACTION_VIEW).setDataAndType(destino, formato)
-                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        getSystemService(NotificationManager.class).notify(Trabajo.LISTO,
-                                Trabajo.aviso(App.this, "Listo: guardado en la Galería", -1, ver));
-                    }
-                } else {
-                    getContentResolver().delete(destino, null, null);
-                }
-            }
-            salida = null;
-            destino = null;
-            return bien;
+            Intent ver = galeria.cerrar(bien);
+            if (ver != null && !visible)
+                getSystemService(NotificationManager.class).notify(Trabajo.LISTO,
+                        Trabajo.aviso(App.this, "Listo: guardado en la Galería", -1, ver));
+            return ver != null;
         }
 
         @JavascriptInterface public void copiar(String texto) {

@@ -1,5 +1,7 @@
-// Escena propia para que la página abra con algo vivo, sin usar imágenes de nadie.
-export function ejemplo() {
+import type { Medio } from './medio';
+
+/** Escena propia para que la página abra con algo vivo, sin usar imágenes de nadie. */
+export function ejemplo(): Medio {
   const c = document.createElement('canvas'),
     W = (c.width = 900),
     H = (c.height = 1200),
@@ -95,5 +97,5 @@ export function ejemplo() {
       );
       g.fill();
     }
-  return c;
+  return { fuente: c, ancho: W, alto: H, nombre: 'torii', cerrar() {} };
 }

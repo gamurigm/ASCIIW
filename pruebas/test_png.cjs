@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { memory, rgb } = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync('src/png.wasm')))
+const { memory, rgb } = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync('src/exportar/png.wasm')))
   .exports;
 const start = memory.grow(128) * 65536;
 for (const w of [1, 4, 6, 7, 21, 4200]) {

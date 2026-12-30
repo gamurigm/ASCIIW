@@ -17,7 +17,7 @@ try {
     Copy-Item "$PSScriptRoot\..\web\fuentes\*" "$tmp\assets\fuentes"
     & "$bt\aapt2.exe" compile --dir "$PSScriptRoot\res" -o "$tmp\res.zip"
     & "$bt\aapt2.exe" link -I $jar --manifest "$PSScriptRoot\AndroidManifest.xml" --java "$tmp\gen" -o "$tmp\base.apk" "$tmp\res.zip" @(if ($Depurar) { "--debug-mode" })
-    & "$java\bin\javac.exe" -encoding UTF-8 --release 11 -Xlint:-options -cp $jar -d "$tmp\clases" "$PSScriptRoot\App.java" "$PSScriptRoot\Trabajo.java" "$tmp\gen\local\asciiw\app\R.java"
+    & "$java\bin\javac.exe" -encoding UTF-8 --release 11 -Xlint:-options -cp $jar -d "$tmp\clases" (Get-ChildItem "$PSScriptRoot\java", "$tmp\gen" -Recurse -Filter *.java).FullName
     & "$bt\d8.bat" --lib $jar --min-api 29 --output $tmp (Get-ChildItem "$tmp\clases" -Recurse -Filter *.class).FullName
     & "$java\bin\jar.exe" uf "$tmp\base.apk" -C $tmp classes.dex -C $tmp assets # aapt2 guardaría las subcarpetas con \ y Android no las encuentra.
     & "$bt\zipalign.exe" -f 4 "$tmp\base.apk" "$tmp\listo.apk"
