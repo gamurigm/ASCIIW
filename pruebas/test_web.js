@@ -125,6 +125,10 @@ const assert = require('assert');
   const clip = await bajar('#g-video');
   assert.equal(await p.evaluate(() => window.saltos), 0, 'El MP4 volvió a buscar cuadro por cuadro');
   assert.equal(medir(clip).replace(/^\w+/, ''), ',1280,720,30');
+  // Sin sitio, el navegador da por bueno el Blob y solo falla al leerlo.
+  await p.evaluate(() => { const leer = Blob.prototype.arrayBuffer; Blob.prototype.arrayBuffer = async () => { Blob.prototype.arrayBuffer = leer; throw new DOMException('', 'NotReadableError'); }; });
+  await p.click('#g-video');
+  await p.waitForFunction(() => document.querySelector('#estado').textContent.startsWith('El dispositivo no pudo') && !document.querySelector('#g-imagen').disabled, null, {timeout: 110000});
   await p.setInputFiles('#archivo', path.join(dir, 'malo.jpg'));
   await p.waitForFunction(() => document.querySelector('#estado').textContent.startsWith('No se pudo abrir'));
   await p.selectOption('#juego', '');

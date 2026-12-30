@@ -32,12 +32,15 @@ export async function crearMp4({
   cancelado,
 }: Exportacion) {
   // El navegador guarda cada trozo fuera de la memoria de la página, y en disco cuando son muchos.
+  // shortcut: en Android caben hasta el 6 % del almacenamiento del teléfono. Si no alcanza, escribir directo en la Galería.
   let mp4 = new Blob();
   const destino = new WritableStream<StreamTargetChunk>({
-    write({ data, position }) {
+    async write({ data, position }) {
       mp4 = new Blob([mp4.slice(0, position), data, mp4.slice(position + data.length)], {
         type: 'video/mp4',
       });
+      // Leerlo espera a que quede guardado. Si no hay sitio falla aquí, y no al final con todo el trabajo hecho.
+      await mp4.slice(position, position + 1).arrayBuffer();
     },
   });
   // Con el índice al principio, el video empieza a verse sin descargarse entero.
