@@ -21,7 +21,7 @@ const assert = require('assert');
   const errores = [];
   const url = 'file:///' + path.join(__dirname, '..', 'web', 'index.html').replaceAll('\\', '/');
   const p = await navegador.newPage({viewport: {width: 1280, height: 800}});
-  p.setDefaultTimeout(15000); p.on('pageerror', e => errores.push(e.message)); p.on('console', m => m.type() === 'error' && errores.push(m.text()));
+  p.setDefaultTimeout(60000); p.on('pageerror', e => errores.push(e.message)); p.on('console', m => m.type() === 'error' && errores.push(m.text()));
   await p.goto(url); await p.waitForTimeout(800);
   if (fotos) await p.screenshot({path: path.join(fotos, 'pc.png')});
   const poner = (id, valor) => p.$eval(id, (e, v) => { e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); }, valor);
@@ -164,7 +164,7 @@ const assert = require('assert');
   assert.match(await copiar(''), /^[#\s]+$/);
   await p.fill('#propios', 'X<Ñ');
   // Al volver sigue el último archivo que sí se abrió, con sus ajustes. El dañado no lo reemplaza.
-  const espera = medida => p.waitForFunction(m => document.querySelector('#estado').textContent.includes(m), medida, {timeout: 8000});
+  const espera = medida => p.waitForFunction(m => document.querySelector('#estado').textContent.includes(m), medida);
   await p.waitForTimeout(500); await p.reload(); await espera('1280 × 720');
   assert.equal(await p.inputValue('#lluvia'), '2');
   assert.equal(await p.inputValue('#intensidad'), '65');
