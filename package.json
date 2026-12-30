@@ -2,7 +2,7 @@
   "name": "asciiw",
   "private": true,
   "scripts": {
-    "test": "npm run build && node pruebas/test_ajustes.cjs && node pruebas/test_png.cjs && node pruebas/test_web.js",
+    "test": "npm run build && node pruebas/test_ajustes.cjs && node pruebas/test_png.cjs && node pruebas/test_sitio.cjs && node pruebas/test_web.js",
     "check": "tsc",
     "windows": "tauri build -- --locked",
     "pwa": "python -m http.server 4173 --bind 127.0.0.1 --directory web",

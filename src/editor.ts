@@ -14,8 +14,10 @@ import { recordar, recuperar } from './medios/memoria';
 import { plataforma } from './plataforma';
 
 // El ZIP, Android y el WebView de Windows ya llevan el editor completo.
+// En un marco aislado el origen es 'null' y solo leer navigator.serviceWorker ya da error.
 if (
   isSecureContext &&
+  origin !== 'null' &&
   /^https?:$/.test(location.protocol) &&
   !window.Android &&
   location.hostname !== 'tauri.localhost'
@@ -42,9 +44,10 @@ if (
 }
 
 llenarMenus();
+// Va antes de crear los ajustes: así es el valor inicial y no pisa el efecto que la persona haya elegido.
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('lluvia').value = '0';
 const ajustes = crearAjustes();
 ajustes.recuperar();
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('lluvia').value = '0';
 
 const gl = $('lienzo').getContext('webgl2', {
   alpha: false,
@@ -83,15 +86,24 @@ function iniciar(gl: WebGL2RenderingContext) {
     vista.acercar(false);
     refrescar();
   }
+  let turno = 0;
+  const libre = () => !panel.ocupado && !$('panel').inert;
   async function abrir(archivo: File | undefined, nuevo = true) {
-    if (!archivo || panel.ocupado || $('panel').inert) return;
+    if (!archivo || !libre()) return;
+    const mio = ++turno;
     decir('Abriendo…');
     try {
-      mostrar(await abrirMedio(archivo));
+      const medio = await abrirMedio(archivo);
+      // Mientras cargaba se pudo abrir otro, o empezar a guardar o a pintar.
+      if (mio !== turno || !libre()) {
+        medio.cerrar();
+        if (mio === turno) decir(`Al terminar, vuelve a abrir ${archivo.name}.`);
+        return;
+      }
+      mostrar(medio);
       if (nuevo) void recordar(archivo);
-      return true;
     } catch {
-      decir('No se pudo abrir ese archivo. Prueba con JPG, PNG, WebP o MP4.');
+      if (mio === turno) decir('No se pudo abrir ese archivo. Prueba con JPG, PNG, WebP o MP4.');
     }
   }
 
@@ -108,7 +120,8 @@ function iniciar(gl: WebGL2RenderingContext) {
       /* Sin almacenamiento no hay nada que recuperar. */
     }
     if (dibujo.medio) return;
-    if (!(previo && (await abrir(previo, false)))) mostrar(ejemplo());
+    if (previo) await abrir(previo, false);
+    if (!dibujo.medio) mostrar(ejemplo());
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         try {

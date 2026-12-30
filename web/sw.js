@@ -1,5 +1,5 @@
-// Cambiar la revisión al publicar nuevos archivos del editor.
-const cache = 'asciiw-editor-2';
+// La revisión sale de los archivos del editor. Si no corresponde, pruebas/test_sitio.cjs falla y dice cuál poner.
+const cache = 'asciiw-editor-745785ef';
 const recursos = [
   'index.html',
   'editor.css',
@@ -15,7 +15,9 @@ const recursos = [
 ];
 
 self.addEventListener('install', (evento) => {
-  evento.waitUntil(caches.open(cache).then((c) => c.addAll(recursos)));
+  // Sin 'reload' el navegador puede entregar la copia vieja que ya tenía.
+  const nuevos = recursos.map((r) => new Request(r, { cache: 'reload' }));
+  evento.waitUntil(caches.open(cache).then((c) => c.addAll(nuevos)));
 });
 
 self.addEventListener('activate', (evento) => {

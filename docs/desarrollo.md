@@ -50,7 +50,7 @@ Incluye `web/editor.js` en el mismo commit que los cambios de TypeScript: la pá
 
 Abre [http://127.0.0.1:4173/](http://127.0.0.1:4173/) después de ejecutar `npm run pwa`. Detén el servidor con Ctrl+C. Para instalar la PWA utiliza siempre la misma dirección y puerto. El ZIP abierto por doble clic funciona sin registrar el servicio de caché.
 
-Cuando publiques cambios en `web/`, incrementa el número de revisión de la caché en `web/sw.js`. Si añades archivos necesarios para el editor, inclúyelos en `recursos`. Cierra las ventanas de la versión anterior para que se active la nueva.
+Si cambia algún archivo de `web/`, `npm test` falla y dice qué revisión poner en `web/sw.js`: sin eso, quien instaló la web se queda con la versión anterior. Si añades archivos necesarios para el editor, inclúyelos en `recursos`. Cierra las ventanas de la versión anterior para que se active la nueva.
 
 ## Windows
 
