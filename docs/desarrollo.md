@@ -50,7 +50,7 @@ Ejecuta `npm run build` si cambiaste TypeScript. Después:
 pwsh -File android/compilar.ps1
 ```
 
-Necesita PowerShell 7.3, JDK 21, Android SDK 36, Build Tools 36.0.0 y la clave de depuración de Android Studio en `%USERPROFILE%\.android\debug.keystore`. `ANDROID_HOME` y `JAVA_HOME` indican otras rutas. El APK se firma con esa clave de depuración, y cada versión publica su [SHA-256](https://github.com/gamurigm/ASCIIW/releases/latest/download/SHA256SUMS.txt).
+Necesita PowerShell 7.3, JDK 21, Android SDK 36, Build Tools 36.0.0 y la clave de depuración de Android Studio en `%USERPROFILE%\.android\debug.keystore`. `ANDROID_HOME` y `JAVA_HOME` indican otras rutas. El APK se firma con esa clave de depuración, y cada versión publica su [SHA-256](https://github.com/gamurigm/ASCIIW/releases/latest/download/SHA256SUMS.txt). Guarda una copia de la clave fuera de la PC: sin ella, los celulares que ya tienen la app no aceptan versiones nuevas.
 
 ## Windows
 
@@ -78,3 +78,22 @@ python3 -B pruebas/test_convertir.py
 ```
 
 Las letras salen de [letras.h](../windows/letras.h), dibujadas con DejaVu Sans Mono, así que no son idénticas a las de Windows. Convertir el fondo de escritorio solo existe en Windows.
+
+## Pruebas y publicación
+
+Con cada push, [GitHub](https://github.com/gamurigm/ASCIIW/actions) ejecuta todas las pruebas en Windows, Linux y macOS, y comprueba que la app compila.
+
+Si tocas `src/motor/`, mira qué se ve distinto. Sin indicar una versión, compara con el último commit:
+
+```sh
+npm run build
+node pruebas/comparar.cjs v1.8.0
+```
+
+Para publicar, sube `versionCode` y `versionName` en [AndroidManifest.xml](../android/AndroidManifest.xml), haz push a `main` y espera a que pasen las pruebas. Después:
+
+```powershell
+pwsh -File publicar.ps1 -Titulo 'Videos largos' -Notas notas.md
+```
+
+Compila a partir del commit, comprueba la firma y sube el APK, el ZIP de la web y sus SHA-256. Se ejecuta en la PC para que la clave de firma no salga de ella. Con `-Ensayo` hace todo menos publicar.

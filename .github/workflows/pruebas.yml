@@ -1,0 +1,52 @@
+name: Pruebas
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sistema: windows-latest
+            ffmpeg: choco install ffmpeg -y --no-progress
+          - sistema: ubuntu-latest
+            ffmpeg: sudo apt-get update && sudo apt-get install -y ffmpeg
+          - sistema: macos-latest
+            ffmpeg: brew install ffmpeg
+    name: ${{ matrix.sistema }}
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.10'
+      - name: Instalar FFmpeg
+        run: ${{ matrix.ffmpeg }}
+      - run: npm ci
+
+      - name: Editor
+        run: npm test
+      - name: web/editor.js corresponde a src
+        run: git diff --exit-code --stat -- web/editor.js
+
+      - name: Compilar el motor del conversor
+        if: runner.os == 'Windows'
+        run: .\compilar.cmd
+      - name: Conversor
+        run: python -B pruebas/test_convertir.py
+
+      # La clave de firma real no sale de la PC. Esta solo sirve para comprobar que la app compila.
+      - name: App de Android
+        if: runner.os == 'Windows'
+        run: |
+          $env:JAVA_HOME = $env:JAVA_HOME_21_X64
+          New-Item -ItemType Directory -Force "$env:USERPROFILE\.android" | Out-Null
+          & "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -keystore "$env:USERPROFILE\.android\debug.keystore" -storepass android -alias androiddebugkey -dname CN=Prueba -keyalg RSA
+          ./android/compilar.ps1
