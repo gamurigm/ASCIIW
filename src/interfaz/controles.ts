@@ -4,6 +4,7 @@ interface Controles {
   avance: HTMLProgressElement;
   archivo: HTMLInputElement;
   pintar: HTMLButtonElement;
+  ampliar: HTMLButtonElement;
   deshacer: HTMLButtonElement;
   limpiar: HTMLButtonElement;
   espejo: HTMLInputElement;

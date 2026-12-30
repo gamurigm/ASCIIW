@@ -57,6 +57,7 @@ body {
   overflow: hidden;
 }
 #taller {
+  position: relative;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   background: #000;
@@ -84,6 +85,7 @@ body {
 }
 .herramientas {
   position: absolute;
+  justify-self: center;
   bottom: 16px;
   display: flex;
   padding: 4px;
@@ -114,14 +116,15 @@ body {
   background: var(--campo);
 }
 #lupa[aria-pressed='true'] .mas,
+#ampliar,
 .pintando .herramientas,
 .atajo {
   display: none;
 }
-:root:has(.pintando) {
+:root:has(.pintando, .ampliado) {
   overflow: hidden;
 }
-#taller.pintando {
+#taller:is(.pintando, .ampliado) {
   position: fixed;
   inset: 0;
   height: 100dvh;
@@ -525,6 +528,9 @@ progress {
   }
 }
 @container (max-width: 354px) {
+  .herramientas button svg {
+    display: none;
+  }
   .opciones {
     gap: 4px;
     font-size: 15px;
@@ -541,6 +547,24 @@ progress {
     padding-inline: 6px;
   }
 }
+@media (max-width: 800px), (pointer: coarse) {
+  .herramientas {
+    position: static;
+    container-type: inline-size;
+    width: min(100%, 400px);
+  }
+  .herramientas button {
+    flex: 1 0 auto;
+    padding-inline: 6px;
+  }
+  #ampliar {
+    display: flex;
+  }
+}
+.ampliado #ampliar {
+  display: flex;
+  color: var(--sol);
+}
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 620px) {
   #taller.pintando {
     grid-template-columns: 1fr 320px;
@@ -551,10 +575,19 @@ progress {
     padding-inline: 6px;
     border-radius: 20px;
   }
+  #taller.ampliado:not(.pintando) {
+    grid-template-columns: minmax(0, 1fr) 132px;
+    grid-template-rows: 1fr;
+  }
+  .ampliado .herramientas {
+    position: static;
+    align-self: center;
+    flex-direction: column;
+  }
 }
 @media (max-width: 800px) and (min-height: 501px), (max-width: 639px) {
   :root {
-    --vista: 46svh;
+    --vista: min(calc(var(--alto-imagen, 133.33vw) + 54px), 66svh);
     scroll-padding-top: calc(var(--vista) + 12px);
   }
   body {
@@ -568,7 +601,7 @@ progress {
     top: 0;
     z-index: 1;
   }
-  body:has(.pintando) {
+  body:has(.pintando, .ampliado) {
     padding-top: var(--vista);
   }
   form {
