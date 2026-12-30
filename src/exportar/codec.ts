@@ -5,10 +5,12 @@ export async function elegirCodec(base: Omit<VideoEncoderConfig, 'codec'>) {
   const h264 = ['avc1.640033', 'avc1.4d0033', 'avc1.420033', 'avc1.640028', 'avc1.42e028'].map(
     (codec) => ({ codec, avc: { format: 'avc' as const } }),
   );
-  // En Windows, con el equipo cargado, el chip de video devuelve cuadros con zonas negras. Por software salen bien.
-  const seguros = navigator.userAgent.includes('Windows')
-    ? h264.map((c) => ({ ...c, hardwareAcceleration: 'prefer-software' as const }))
-    : [];
+  // En computadoras, por software: con el chip de video, Windows devuelve cuadros con zonas negras si está cargado,
+  // y macOS crea videos dañados con mucha calidad.
+  const seguros =
+    /Windows|Chrome/.test(navigator.userAgent) && !navigator.userAgent.includes('Android')
+      ? h264.map((c) => ({ ...c, hardwareAcceleration: 'prefer-software' as const }))
+      : [];
   for (const c of [...seguros, ...h264, { codec: 'vp09.00.51.08' }]) {
     const config: VideoEncoderConfig = { ...base, ...c };
     if ((await VideoEncoder.isConfigSupported(config).catch(() => null))?.supported) return config;

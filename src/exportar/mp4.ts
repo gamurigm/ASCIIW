@@ -52,20 +52,19 @@ export async function crearMp4({
     throw new Error('El dispositivo no pudo crear el video. Elige una resolución menor.');
   };
   try {
-    // 1,8 bits por píxel: medido, con menos se ensucian las letras y con más ya no mejora.
-    // En Android, 55 Mbps: con 100 un Galaxy A17 gana menos de 1 dB, y otros celulares pueden no admitirlos.
     // En clips largos el archivo no pasa de unos 2 GB, para poder enviarlo.
-    const bitrate = Math.min(
-      navigator.userAgent.includes('Android') ? 55e6 : 240e6,
-      Math.round((2e9 * 8 * FPS) / total),
-      Math.round(w * h * FPS * 1.8),
-    );
+    const tasa = (bits: number, tope: number) =>
+      Math.min(tope, Math.round((2e9 * 8 * FPS) / total), Math.round(w * h * FPS * bits));
+    const segura = tasa(0.8, 55e6);
     const { codec, hardwareAcceleration } = await elegirCodec({
       width: w,
       height: h,
       framerate: FPS,
-      bitrate,
+      bitrate: segura,
     });
+    // 1,8 bits por píxel: medido por software, con menos se ensucian las letras y con más ya no mejora.
+    // El chip de video no siempre los aguanta, y en un Galaxy A17 la mejora no llega a 1 dB.
+    const bitrate = hardwareAcceleration ? tasa(1.8, 240e6) : segura;
     const pista = new CanvasSource(lienzo, {
       codec: codec.startsWith('avc') ? 'avc' : 'vp9',
       fullCodecString: codec,

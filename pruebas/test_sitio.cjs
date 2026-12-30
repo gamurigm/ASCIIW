@@ -1,8 +1,9 @@
-// La página servida por HTTP, como en la web: abrir, recordar y actualizarse. Cada caso va aparte y todos a la vez. Necesita Chrome.
+// La página servida por HTTP, como en la web: abrir, recordar y actualizarse. Cada caso va aparte, y varios a la vez si el equipo puede. Necesita Chrome.
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const http = require('node:http');
+const os = require('node:os');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
@@ -99,7 +100,13 @@ const casos = {
     await espera(antes, 'Imagen:');
     await antes.selectOption('#resolucion', '720');
     await antes.setInputFiles('#archivo', lenta);
-    await antes.waitForTimeout(800); // Lo que tarda en recordarlo.
+    await antes.evaluate(async () => {
+      const pedir = (p) => new Promise((ok, mal) => ((p.onsuccess = () => ok(p.result)), (p.onerror = mal)));
+      const base = await pedir(indexedDB.open('asciiw'));
+      while ((await pedir(base.transaction('archivos').objectStore('archivos').get('ultimo')))?.name !== 'lenta.png')
+        await new Promise((ok) => setTimeout(ok, 50));
+      base.close();
+    });
     const p = await contexto.newPage();
     await retener(p);
     await p.goto(url);
@@ -163,20 +170,25 @@ const casos = {
 let navegador;
 (async () => {
   navegador = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
-  const fallos = await Promise.all(
-    Object.entries(casos).map(async ([nombre, caso]) => {
-      const contexto = await navegador.newContext();
-      contexto.setDefaultTimeout(20000);
+  const cola = Object.entries(casos);
+  let fallos = 0;
+  const turno = async () => {
+    for (let siguiente; (siguiente = cola.shift()); ) {
+      const [nombre, caso] = siguiente,
+        contexto = await navegador.newContext();
+      contexto.setDefaultTimeout(60000);
       try {
         await caso(contexto);
         console.log('bien ', nombre);
       } catch (e) {
+        fallos++;
         console.error('FALLA', nombre, '\n     ', e.message.trim().split('\n').slice(0, 4).join('\n      '));
-        return 1;
       }
-      return 0;
-    }),
-  );
+      await contexto.close();
+    }
+  };
+  // Sin tarjeta gráfica cada página ocupa varios núcleos: en los equipos de GitHub van de una en una.
+  await Promise.all(Array.from({ length: Math.max(1, Math.floor(os.availableParallelism() / 4)) }, turno));
   await navegador.close();
-  process.exit(Math.max(...fallos));
+  process.exit(fallos ? 1 : 0);
 })();
