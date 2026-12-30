@@ -53,7 +53,11 @@ pwsh -File android/compilar.ps1
 
 Necesita PowerShell 7.3, JDK 21, Android SDK 36, Build Tools 36.0.0 y la clave de depuración de Android Studio en `%USERPROFILE%\.android\debug.keystore`. `ANDROID_HOME` y `JAVA_HOME` indican otras rutas. El APK se firma con esa clave de depuración, y cada versión publica su [SHA-256](https://github.com/gamurigm/ASCIIW/releases/latest/download/SHA256SUMS.txt). Guarda una copia de la clave fuera de la PC: sin ella, los celulares que ya tienen la app no aceptan versiones nuevas.
 
-## Windows
+## Conversor
+
+Es una herramienta simple para convertir archivos desde la terminal, aparte del editor. Tiene su propio motor, con un solo efecto y sin paletas ni resplandor. **Está congelado:** solo recibe arreglos. Lo nuevo va en el editor, para no hacerlo dos veces.
+
+### Windows
 
 | Entrada | Lanzador | Salida junto al original |
 | --- | --- | --- |
@@ -68,7 +72,7 @@ Necesita PowerShell 7.3, JDK 21, Android SDK 36, Build Tools 36.0.0 y la clave d
 python -B pruebas/test_convertir.py
 ```
 
-## Linux y macOS
+### Linux y macOS
 
 El editor web se abre en Chrome igual que en Windows. El conversor necesita Python 3.10, FFmpeg y un compilador de C++ (`g++`, o `xcode-select --install` en macOS). Se compila solo la primera vez:
 
