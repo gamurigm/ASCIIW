@@ -13,6 +13,7 @@ src/                Editor compartido por web y Android (TypeScript)
 └── plataforma/     Guardar y copiar en Android, Claude o el navegador
 rust/               Conversión SIMD de píxeles para el PNG
 web/                Página lista para abrir, con el JavaScript compilado
+src-tauri/          Aplicación de Windows que integra la carpeta web/
 android/            App: actividad, Galería y servicio en segundo plano
 windows/            Conversor de Python y FFmpeg con motor en C++, también para Linux y macOS
 pruebas/            Pruebas de web, Rust y conversor
@@ -34,6 +35,8 @@ Usa Node.js 20 o posterior y ejecuta `npm ci`.
 | --- | --- |
 | `npm run check` | Comprueba los tipos en modo estricto |
 | `npm run build` | Comprueba los tipos y genera `web/editor.js` |
+| `npm run pwa` | Sirve `web/` solo en este equipo mediante Python 3 |
+| `npm run windows` | Compila el editor y empaqueta la aplicación de Windows |
 | `npm run format` | Aplica Prettier a `src/` y `web/editor.css` |
 | `npm test` | Recompila y ejecuta las pruebas en Chrome. Necesita FFmpeg y FFprobe |
 | `npm run wasm` | Compila `rust/png.rs`. Necesita `rustup target add wasm32-unknown-unknown` |
@@ -42,6 +45,16 @@ Incluye `web/editor.js` en el mismo commit que los cambios de TypeScript: la pá
 
 - **Video:** Mediabunny y WebCodecs leen los cuadros en secuencia. Si no pueden, se usa el reproductor del navegador. Cada letra ocupa al menos 9 píxeles de ancho en el MP4, así que un video de 720 píxeles de ancho admite 80 letras por fila. El MP4 se escribe por partes, fuera de la memoria de la página.
 - **PNG:** WebGL escribe en la memoria de WebAssembly y Rust convierte cada franja a RGB. Sin SIMD se usa TypeScript. La prueba compara los bytes de ambas rutas.
+
+## PWA local
+
+Abre [http://127.0.0.1:4173/](http://127.0.0.1:4173/) después de ejecutar `npm run pwa`. Detén el servidor con Ctrl+C. Para instalar la PWA utiliza siempre la misma dirección y puerto. El ZIP abierto por doble clic funciona sin registrar el servicio de caché.
+
+Cuando publiques cambios en `web/`, incrementa el número de revisión de la caché en `web/sw.js`. Si añades archivos necesarios para el editor, inclúyelos en `recursos`. Cierra las ventanas de la versión anterior para que se active la nueva.
+
+## Windows
+
+Para compilar se necesitan Rust con el destino MSVC, las herramientas de C++ de Visual Studio y el SDK de Windows. Ejecuta `npm ci` y después `npm run windows` desde la raíz. Tauri genera el instalador NSIS en `src-tauri/target/release/bundle/nsis/`. La aplicación incorpora los archivos de `web/` y se instala para el usuario actual.
 
 ## Android
 

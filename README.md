@@ -42,6 +42,10 @@ Se eligen en **Color** y se combinan con cualquier efecto.
 2. Ajusta **Letras por fila**: 80 para leer los caracteres, 300 para ver más detalle.
 3. Elige un efecto en **Movimiento** y guarda.
 
+Para dibujar con el dedo o el ratón, pulsa **Pintar**. Prueba **Prisma** con **Espejo** para dibujar dos alas de colores con un solo gesto. Para retocar una celda, acerca la imagen con **Ver letras** antes de pintar y elige **1 letra**.
+
+**Listo** te devuelve al editor. Guarda el resultado antes de abrir otro archivo o recargar la página. Los trazos solo se conservan durante la sesión.
+
 ![Editor de ASCIIW con sus controles y la escena de ejemplo](docs/capturas/editor.png)
 
 ## Instalación
@@ -53,6 +57,12 @@ Instala [ASCIIW.apk](https://github.com/gamurigm/ASCIIW/releases/latest/download
 ### Web
 
 Descomprime [ASCIIW-web.zip](https://github.com/gamurigm/ASCIIW/releases/latest/download/ASCIIW-web.zip) y abre `index.html` en Chrome, en Windows, Linux o macOS. No necesita servidor.
+
+Para instalar la **PWA** desde el proyecto, ejecuta `npm run pwa` y abre [ASCIIW en este equipo](http://127.0.0.1:4173/) en Chrome o Edge. Pulsa **Instalar** cuando aparezca o usa el menú del navegador. La primera carga guarda el editor para usarlo sin conexión.
+
+### Windows
+
+Ejecuta el instalador `ASCIIW_1.9.0_x64-setup.exe` y abre **ASCIIW** desde Inicio. Incluye el editor y usa WebView2. Si falta ese componente, el instalador necesita Internet para descargarlo.
 
 ### Terminal
 

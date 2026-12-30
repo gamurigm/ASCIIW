@@ -3,12 +3,14 @@ import { cuadricula } from '../exportar/medidas';
 import type { Medio } from '../medios/medio';
 import { crearMotor, type Toma } from '../motor/motor';
 import type { Ajustes } from './ajustes';
+import { crearPintura } from './pincel';
 
 /** Une el medio abierto, los ajustes y el motor: lo que se ve es lo que se guarda. */
 export function crearDibujo(gl: WebGL2RenderingContext, ajustes: Ajustes) {
   const celdas = document.createElement('canvas'),
     mini = celdas.getContext('2d', { alpha: false })!;
   let motor = crearMotor(gl),
+    pintura = crearPintura(),
     letras = motor.cargarLetras(ajustes.caracteres),
     medio: Medio | undefined;
 
@@ -25,11 +27,15 @@ export function crearDibujo(gl: WebGL2RenderingContext, ajustes: Ajustes) {
     mini.imageSmoothingQuality = 'high';
     if (muestra) muestra.draw(mini, 0, 0, nx, ny);
     else mini.drawImage(medio.fuente, 0, 0, nx, ny);
+    if (pintura.capa) mini.drawImage(pintura.capa, 0, 0, nx, ny);
     motor.cargarCeldas(celdas);
   }
 
   return {
     gl,
+    get pintura() {
+      return pintura;
+    },
     get ajustes() {
       return ajustes;
     },
@@ -44,6 +50,7 @@ export function crearDibujo(gl: WebGL2RenderingContext, ajustes: Ajustes) {
     },
     cambiarMedio(nuevo: Medio) {
       medio?.cerrar();
+      pintura = crearPintura();
       medio = nuevo;
     },
     pintar: (toma: Toma) => motor.pintar(toma, ajustes.estilo),

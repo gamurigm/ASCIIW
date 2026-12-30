@@ -1,4 +1,5 @@
 import type { Medidas } from '../exportar/medidas';
+import { PALETAS } from '../motor/paletas';
 import { $, campo, decir, numero } from './controles';
 
 interface Estado {
@@ -16,7 +17,7 @@ function habilitar(si: boolean, conVideo: boolean) {
       e instanceof HTMLSelectElement
     )
       e.disabled = !si && !(conVideo && e.id === 'g-video');
-  $('g-video').textContent = conVideo ? 'Cancelar' : 'Guardar video';
+  $('accion-video').textContent = conVideo ? 'Cancelar' : 'Guardar video';
   $('avance').hidden = !conVideo;
   $('avance').value = 0;
 }
@@ -28,15 +29,24 @@ export function crearPanel(estado: () => Estado) {
   function refrescar() {
     const quieto = numero('lluvia') === 0,
       { esVideo, medidas, limiteVideo } = estado();
-    campo('v-columnas').value = campo('columnas').value;
-    for (const id of ['brillo', 'contraste', 'intensidad', 'viveza'])
-      campo('v-' + id).value = campo(id).value + ' %';
+    for (const barra of $('panel').querySelectorAll<HTMLInputElement>('input[type="range"]')) {
+      const { id, value, min, max } = barra;
+      campo('v-' + id).value = value + (id === 'columnas' ? '' : ' %');
+      barra.style.setProperty(
+        '--nivel',
+        ((Number(value) - Number(min)) * 100) / (Number(max) - Number(min)) + '%',
+      );
+    }
     $('caja-intensidad').hidden = quieto;
     $('caja-propios').hidden = campo('juego').value !== '';
     const color = campo('color').value;
     $('caja-viveza').hidden = color !== '0';
     $('caja-tinte').hidden = color !== '1' && color !== '2';
     $('tinte2').hidden = color !== '2';
+    const paleta = PALETAS.find((p) => p.id === Number(color));
+    $('muestra').hidden = !paleta;
+    if (paleta)
+      $('degradado').style.background = `linear-gradient(to right, ${paleta.colores.join(',')})`;
     $('caja-segundos').hidden = esVideo || quieto;
     const sinVideo = !esVideo && quieto;
     $('g-video').disabled = !ocupado && sinVideo;
@@ -48,8 +58,8 @@ export function crearPanel(estado: () => Estado) {
       partes.push(linea('Video', medidas.video, medidas.columnasVideo));
       if (limiteVideo && numero('resolucion') > limiteVideo)
         partes.push(`Este dispositivo solo reproduce fluido hasta ${limiteVideo}p.`);
-    }
-    decir(partes.join(' '));
+    } else partes.push('Elige un movimiento para guardar un video.');
+    decir(partes.join('\n'));
   }
 
   return {

@@ -13,6 +13,34 @@ import { abrirMedio, type Medio } from './medios/medio';
 import { recordar, recuperar } from './medios/memoria';
 import { plataforma } from './plataforma';
 
+// El ZIP, Android y el WebView de Windows ya llevan el editor completo.
+if (
+  isSecureContext &&
+  /^https?:$/.test(location.protocol) &&
+  !window.Android &&
+  location.hostname !== 'tauri.localhost'
+) {
+  document.head.append(
+    Object.assign(document.createElement('link'), {
+      rel: 'manifest',
+      href: 'manifest.webmanifest',
+    }),
+  );
+  if ('serviceWorker' in navigator)
+    navigator.serviceWorker
+      .register('./sw.js')
+      .catch(() => decir('No se pudo preparar el modo sin conexión.'));
+  addEventListener('beforeinstallprompt', (evento) => {
+    evento.preventDefault();
+    const instalar = $('instalar');
+    instalar.hidden = false;
+    instalar.onclick = () => {
+      instalar.hidden = true;
+      void (evento as Event & { prompt(): Promise<void> }).prompt();
+    };
+  });
+}
+
 llenarMenus();
 const ajustes = crearAjustes();
 ajustes.recuperar();
@@ -56,7 +84,7 @@ function iniciar(gl: WebGL2RenderingContext) {
     refrescar();
   }
   async function abrir(archivo: File | undefined, nuevo = true) {
-    if (!archivo || panel.ocupado) return;
+    if (!archivo || panel.ocupado || $('panel').inert) return;
     decir('Abriendo…');
     try {
       mostrar(await abrirMedio(archivo));
