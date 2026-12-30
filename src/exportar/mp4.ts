@@ -52,9 +52,9 @@ export async function crearMp4({
     throw new Error('El dispositivo no pudo crear el video. Elige una resolución menor.');
   };
   try {
-    // 0,8 bits por píxel: medido, con menos se ensucian las letras y con más no se nota.
+    // 1 bit por píxel conserva mejor los bordes de las letras.
     // En clips largos el archivo no pasa de unos 2 GB, para poder enviarlo.
-    const bitrate = Math.min(55e6, Math.round((2e9 * 8 * FPS) / total), Math.round(w * h * FPS * 0.8));
+    const bitrate = Math.min(55e6, Math.round((2e9 * 8 * FPS) / total), Math.round(w * h * FPS));
     const { codec, hardwareAcceleration } = await elegirCodec({
       width: w,
       height: h,

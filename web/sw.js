@@ -1,5 +1,5 @@
 // Cambiar la revisión al publicar nuevos archivos del editor.
-const cache = 'asciiw-editor-2';
+const cache = 'asciiw-editor-3';
 const recursos = [
   'index.html',
   'editor.css',

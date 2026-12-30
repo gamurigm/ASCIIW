@@ -80,6 +80,7 @@ function iniciar(gl: WebGL2RenderingContext) {
   }
   function mostrar(medio: Medio) {
     dibujo.cambiarMedio(medio);
+    document.documentElement.style.setProperty('--alto-imagen', `${(100 * medio.alto) / medio.ancho}vw`);
     vista.acercar(false);
     refrescar();
   }
