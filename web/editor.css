@@ -663,3 +663,260 @@ progress {
     padding-inline: 4px;
   }
 }
+#abrir-pro {
+  margin-top: 12px;
+  width: 100%;
+  background: var(--campo);
+  color: var(--sol);
+  border-color: var(--borde);
+}
+#pro {
+  --linea: #423a30;
+  color: #f9f5ee;
+  background: #161515;
+  border: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  font-size: 14px;
+  overflow: hidden;
+}
+#pro[open] {
+  display: grid;
+  grid-template-columns: 1fr min(340px, 35vw);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'cab cab' 'visor panel' 'edicion panel' 'pie pie';
+}
+#pro button,
+#pro input:not([type='range'], [type='checkbox']),
+#pro textarea,
+#pro select {
+  background-color: #2c2a29;
+  color: inherit;
+  border: 1px solid var(--linea);
+  border-radius: 9px;
+  min-height: 38px;
+  font: inherit;
+  font-weight: 700;
+  margin: 0;
+  padding: 5px 9px;
+}
+#pro select {
+  padding-right: 26px;
+}
+#pro button:enabled:hover,
+#pro button[aria-pressed='true'] {
+  border-color: var(--sol);
+  color: var(--sol);
+}
+#pro :is(#p-exportar, #p-primero, #p-play) {
+  background: var(--sol);
+  color: var(--tinta);
+  font-weight: 900;
+}
+#pro :is(button, select) {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#pro .pro-cab,
+#pro .pro-pie,
+#pro .p-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#pro .pro-cab {
+  grid-area: cab;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--linea);
+}
+#pro strong {
+  font:
+    14px 'Dela Gothic One',
+    sans-serif;
+}
+#pro b {
+  color: var(--sol);
+}
+#pro .pro-pie {
+  grid-area: pie;
+  padding: 5px 12px;
+  font-size: 12px;
+  color: #ddd2bf;
+  border-top: 1px solid var(--linea);
+}
+#p-estado {
+  color: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#p-guardado {
+  color: #86ddba;
+}
+#p-visor {
+  grid-area: visor;
+  display: grid;
+  place-items: center;
+  background: #070707;
+  position: relative;
+  min-height: 0;
+}
+#p-lienzo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: absolute;
+  inset: 0;
+}
+#p-vacio {
+  z-index: 1;
+  text-align: center;
+}
+#pro #p-primero {
+  margin: 12px auto;
+}
+#p-edicion {
+  grid-area: edicion;
+  padding: 6px 12px;
+  border-top: 1px solid var(--linea);
+}
+#pro .p-barra {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+#pro #p-tiempo {
+  font: 12px monospace;
+  white-space: nowrap;
+  margin-right: auto;
+  color: #fff;
+}
+#pro #p-cursor {
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  display: block;
+  --nivel: 0%;
+}
+#p-scroll {
+  overflow: auto;
+  max-height: 20dvh;
+  margin: 4px 0 8px;
+  min-height: 42px;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+#p-pistas {
+  position: relative;
+  min-height: 42px;
+  background: repeating-linear-gradient(90deg, #35312e 0 1px, transparent 1px var(--seg));
+}
+#p-aguja {
+  position: absolute;
+  width: 2px;
+  inset-block: 0;
+  background: var(--sol);
+  pointer-events: none;
+  z-index: 2;
+}
+#pro #p-pistas button {
+  position: absolute;
+  justify-content: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: #244855;
+  border-radius: 6px;
+  padding: 3px;
+  gap: 5px;
+  font-size: 12px;
+}
+#pro #p-pistas [data-pista='Capa'] {
+  background: #4f366e;
+}
+#pro #p-pistas [data-pista='Texto'] {
+  background: #733947;
+}
+#pro #p-pistas [data-pista='Audio'] {
+  background: #155441;
+}
+#pro #p-pistas [aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--sol);
+}
+#p-pistas img {
+  width: 48px;
+  height: 28px;
+  object-fit: cover;
+  flex: none;
+}
+#p-panel {
+  grid-area: panel;
+  overflow: auto;
+  padding: 12px;
+  background: #201e1d;
+  border-left: 1px solid var(--linea);
+  overscroll-behavior: contain;
+}
+#pro #p-formato {
+  width: auto;
+}
+#p-controles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+#p-controles :is(h3, p, .ancho) {
+  grid-column: 1/-1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#p-controles label {
+  display: grid;
+  gap: 3px;
+  color: #f4e8d4;
+  font-size: 13px;
+}
+#p-controles :is(input, select, textarea) {
+  width: 100%;
+}
+#pro #p-borrar {
+  color: #ff9b9b;
+}
+#pro input[type='checkbox'] {
+  accent-color: var(--sol);
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  #pro[open] {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr) auto minmax(105px, 26dvh) auto;
+    grid-template-areas: 'cab' 'visor' 'edicion' 'panel' 'pie';
+  }
+  #p-scroll {
+    max-height: 12dvh;
+  }
+  #p-panel,
+  #p-edicion {
+    padding: 5px 8px;
+  }
+  #pro .p-barra button {
+    padding: 4px 7px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 520px) {
+  #p-scroll {
+    max-height: 42px;
+  }
+  #pro .pro-cab,
+  #pro #p-edicion {
+    padding: 2px 8px;
+  }
+  #pro button {
+    min-height: 32px;
+  }
+  #pro .pro-pie {
+    padding: 1px 8px;
+  }
+}

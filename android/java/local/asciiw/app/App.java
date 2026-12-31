@@ -54,7 +54,7 @@ public class App extends Activity {
                 if (eleccion != null) eleccion.onReceiveValue(null);
                 eleccion = respuesta;
                 Intent abrir = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
-                        .putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"image/*", "video/*"});
+                        .putExtra(Intent.EXTRA_MIME_TYPES, p.getAcceptTypes());
                 startActivityForResult(abrir, 1);
                 return true;
             }

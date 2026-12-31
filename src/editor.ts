@@ -12,6 +12,7 @@ import { ejemplo } from './medios/ejemplo';
 import { abrirMedio, type Medio } from './medios/medio';
 import { recordar, recuperar } from './medios/memoria';
 import { plataforma } from './plataforma';
+import { crearPro } from './pro/editor';
 
 // El ZIP, Android y el WebView de Windows ya llevan el editor completo.
 // En un marco aislado el origen es 'null' y solo leer navigator.serviceWorker ya da error.
@@ -88,7 +89,8 @@ function iniciar(gl: WebGL2RenderingContext) {
     refrescar();
   }
   let turno = 0;
-  const libre = () => !panel.ocupado && !$('panel').inert;
+  const pro = crearPro(dibujo, vista);
+  const libre = () => !pro.open && !panel.ocupado && !$('panel').inert;
   async function abrir(archivo: File | undefined, nuevo = true, trazos?: ImageData) {
     if (!archivo || !libre()) return;
     const mio = ++turno;

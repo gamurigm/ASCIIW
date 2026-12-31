@@ -10,13 +10,13 @@ export interface Cuadro {
   muestra?: VideoSample;
 }
 
-async function* secuencia(archivo: File, total: number) {
+async function* secuencia(archivo: File, total: number, inicio: number, velocidad: number) {
   const input = new Input({ source: new BlobSource(archivo), formats: [MP4] });
   try {
     const pista = await input.getPrimaryVideoTrack();
     if (!pista || !(await pista.canDecode())) return;
     function* tiempos() {
-      for (let i = 0; i < total; i++) yield (i + 0.5) / FPS;
+      for (let i = 0; i < total; i++) yield inicio + ((i + 0.5) * velocidad) / FPS;
     }
     yield* new VideoSampleSink(pista).samplesAtTimestamps(tiempos());
   } catch {
@@ -54,15 +54,25 @@ async function irA(video: HTMLVideoElement, segundo: number, anterior: number) {
 }
 
 /** Entrega los cuadros en orden. Lee el MP4 en secuencia y, si no se puede, busca cada cuadro en el reproductor. */
-export async function* leerCuadros({ video, archivo }: Medio, total: number): AsyncGenerator<Cuadro> {
-  const muestras = video && archivo && window.VideoDecoder ? secuencia(archivo, total) : undefined;
+export async function* leerCuadros(
+  { video, archivo }: Medio,
+  total: number,
+  inicio = 0,
+  velocidad = 1,
+): AsyncGenerator<Cuadro> {
+  const muestras =
+    video && archivo && window.VideoDecoder ? secuencia(archivo, total, inicio, velocidad) : undefined;
   let anterior = Number.NaN;
   try {
     for (let i = 0; i < total; i++) {
       const muestra = (await muestras?.next())?.value;
       if (muestra) yield { cambia: true, muestra };
       else if (video) {
-        const actual = await irA(video, Math.min((i + 0.5) / FPS, video.duration), anterior);
+        const actual = await irA(
+          video,
+          Math.min(inicio + ((i + 0.5) * velocidad) / FPS, video.duration),
+          anterior,
+        );
         const cambia = actual !== anterior || !actual;
         anterior = actual;
         yield { cambia };

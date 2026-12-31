@@ -32,18 +32,23 @@ export function recordar(archivo: File) {
   return pendiente;
 }
 
-async function copiar(archivo: File) {
-  const turno = ++turnos,
-    PARTE = 8 << 20,
+export async function copiaLocal(archivo: File, vigente = () => true) {
+  const PARTE = 8 << 20,
     partes = [];
+  // Android solo presta el archivo mientras la app sigue abierta. Se copia por partes para no llenar la memoria.
+  for (let i = 0; i < archivo.size; i += PARTE) {
+    if (!vigente()) throw new Error('Importación cancelada.');
+    partes.push(new Blob([await archivo.slice(i, i + PARTE).arrayBuffer()]));
+  }
+  return new File(partes, archivo.name, { type: archivo.type });
+}
+
+async function copiar(archivo: File) {
+  const turno = ++turnos;
   try {
-    // Android solo presta el archivo mientras la app sigue abierta. Se copia por partes para no llenar la memoria.
-    for (let i = 0; i < archivo.size; i += PARTE) {
-      if (turno !== turnos) return false;
-      partes.push(new Blob([await archivo.slice(i, i + PARTE).arrayBuffer()]));
-    }
+    const local = await copiaLocal(archivo, () => turno === turnos);
     if (turno !== turnos) return false;
-    await memoria(new File(partes, archivo.name, { type: archivo.type }));
+    await memoria(local);
     return true;
   } catch {
     return false;

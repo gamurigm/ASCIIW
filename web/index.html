@@ -68,6 +68,7 @@
         <a href="#guardar" class="atajo">Ir a guardar<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a>
       </div>
       <p>Tus fotos y videos, dibujados solo con letras.</p>
+      <button id="abrir-pro" type="button">Editor Pro · Línea de tiempo</button>
     </header>
     <label class="boton">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8Z"/></svg>
@@ -124,6 +125,48 @@
     <small><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>Nada sale de tu dispositivo.</small>
   </div>
 </form>
+<dialog id="pro" aria-label="Editor Pro">
+  <div class="pro-cab">
+    <button id="p-volver" aria-label="Volver al editor sencillo"><span aria-hidden="true">‹</span> Volver</button>
+    <strong>ASCIIW <b>PRO</b></strong>
+    <button id="p-exportar">Exportar</button>
+  </div>
+  <div id="p-visor">
+    <canvas id="p-lienzo" aria-label="Vista previa del montaje"></canvas>
+    <div id="p-vacio">Empieza con una foto o un video<br><button id="p-primero">+ Añadir clip</button></div>
+  </div>
+  <div id="p-edicion">
+    <div class="p-barra">
+      <button id="p-play" aria-label="Reproducir">▶</button>
+      <output id="p-tiempo"></output>
+      <button id="p-antes" aria-pressed="false">Original</button>
+      <button id="p-atras" aria-label="Deshacer">↶</button>
+      <button id="p-rehacer" aria-label="Rehacer">↷</button>
+    </div>
+    <div class="p-barra">
+      <button id="p-previo" aria-label="Cuadro anterior">−1</button>
+      <input id="p-cursor" aria-label="Posición en cuadros" type="range" min="0" max="0" value="0">
+      <button id="p-siguiente" aria-label="Cuadro siguiente">+1</button>
+    </div>
+    <div id="p-scroll"><div id="p-pistas"><div id="p-aguja"></div></div></div>
+    <div class="p-barra">
+      <button id="p-clip">+ Clip</button><button id="p-capa">+ Capa</button>
+      <button id="p-texto">+ Texto</button><button id="p-audio">+ Audio</button>
+      <button id="p-menos" aria-label="Alejar línea de tiempo">−</button>
+      <button id="p-mas" aria-label="Acercar línea de tiempo">+</button>
+      <label hidden>Importar foto, video o audio<input id="p-archivo" type="file"></label>
+    </div>
+  </div>
+  <aside id="p-panel">
+    <div class="p-barra">
+      <select id="p-formato" aria-label="Resolución del MP4"><option value="720">720p</option><option value="1080" selected>1080p</option><option value="1440">1440p</option><option value="2160">4K</option></select>
+      <label><input id="p-sonido" type="checkbox" checked> Audio</label>
+      <button id="p-actual">+ Archivo abierto</button>
+    </div>
+    <div id="p-controles"></div>
+  </aside>
+  <div class="pro-pie"><output id="p-estado"></output><span id="p-guardado"></span></div>
+</dialog>
 <script src="editor.js"></script>
 </body>
 </html>

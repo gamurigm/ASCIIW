@@ -19,6 +19,7 @@ import type { Cuadro } from './cuadros';
 import { respiro } from './respiro';
 
 interface Exportacion {
+  mezcla?: (salida: Output) => Promise<((hasta: number) => Promise<void>) | undefined>;
   audio?: File;
   maxima: boolean;
   escribir?: (datos: Blob, posicion: number) => Promise<void>;
@@ -64,6 +65,7 @@ async function copiarAudio(input: Input, salida: Output) {
   };
 }
 export async function crearMp4({
+  mezcla,
   audio,
   maxima,
   escribir,
@@ -129,13 +131,14 @@ export async function crearMp4({
       quality: new Quality({ bitrate }),
     });
     salida.addVideoTrack(pista, { frameRate: FPS, maximumPacketCount: total });
-    const sonido =
-      input &&
-      (await copiarAudio(input, salida).catch(() => {
-        throw new Error(
-          'No se pudo leer el audio. Desactiva «Conservar audio original» para exportar sin sonido.',
-        );
-      }));
+    const sonido = mezcla
+      ? await mezcla(salida)
+      : input &&
+        (await copiarAudio(input, salida).catch(() => {
+          throw new Error(
+            'No se pudo leer el audio. Desactiva «Conservar audio original» para exportar sin sonido.',
+          );
+        }));
     await salida.start();
 
     let ultimoRespiro = performance.now();
