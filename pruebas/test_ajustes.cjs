@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { tmpdir } = require('node:os');
 const { buildSync } = require('esbuild');
-const contents = `export { interpretar } from './src/interfaz/ajustes'; export { medir } from './src/exportar/medidas';`;
+const contents = `export { interpretar } from './src/interfaz/ajustes'; export { medir } from './src/exportar/medidas'; export * from './src/pro/proyecto';`;
 const dir = fs.mkdtempSync(`${tmpdir()}/asciiw-ajustes-`);
 buildSync({
   stdin: { contents, resolveDir: `${__dirname}/..` },
@@ -11,7 +11,7 @@ buildSync({
   format: 'cjs',
   outfile: `${dir}/editor.cjs`,
 });
-const { interpretar, medir } = require(`${dir}/editor.cjs`);
+const { interpretar, medir, nuevo, dividir, ordenar, pose, ganancia } = require(`${dir}/editor.cjs`);
 fs.rmSync(dir, { recursive: true });
 
 const textos = {
@@ -43,3 +43,18 @@ const densa = { ...foto, columnas: 840 };
 assert.deepEqual(medir(densa).imagen, [3360, 5040]);
 assert.equal(medir({ ...densa, ancho: 1920, alto: 1080, resolucion: 2160 }).columnasVideo, 840);
 assert.equal(medir({ ...foto, columnas: 40 }).columnasVideo, 40);
+
+const a = nuevo('Video', interpretar(textos), 0);
+a.cuadros = 120;
+a.velocidad = 2;
+a.claves = [{ i: 100, x: 100, y: 50, escala: 200, opacidad: 0 }];
+const b = dividir(a, 60);
+assert.equal(b.desde, 4);
+assert.equal(pose(a, 30).escala, 130);
+assert.equal(pose(b, 10).escala, 170);
+assert.equal(ordenar([a, b]), 120);
+b.transicion = 'Fundido';
+assert.equal(ordenar([a, b]), 105);
+assert.equal(b.inicio, 45);
+assert.equal(ganancia(a, 1.75) + ganancia(b, 0.25), 1);
+assert.throws(() => dividir(a, 0));

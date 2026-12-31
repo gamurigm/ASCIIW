@@ -20,6 +20,17 @@
 - **Tu propio alfabeto:** letras, números, katakana, bloques o lo que escribas.
 - **Privado:** todo se procesa en tu dispositivo.
 
+## Editor Pro
+
+Abre **Editor Pro · Línea de tiempo**. Pulsa **+ Clip** para unir videos y fotos en orden o **+ Archivo abierto** para importar el original del editor sencillo. Cada clip nuevo toma los ajustes ASCII actuales. Elige **Original** en el control Imagen del clip para quitar las letras.
+
+- Toca un clip para seleccionarlo. Mueve el cursor y pulsa **Dividir aquí**. Ajusta el inicio en el original, la duración y la velocidad de cada parte. El reloj muestra minutos, segundos y cuadros a 30 fps.
+- **+ Capa**, **+ Texto** y **+ Audio** añaden una pista en el cursor. Ajusta su posición y duración. Usa dos dedos o los botones de zoom para ampliar la línea de tiempo.
+- Pulsa **Fijar clave**, avanza el cursor y cambia el centro, la escala o la opacidad para animar el clip. Las transiciones entre clips principales superponen hasta medio segundo de imagen y sonido.
+- **Original** en la barra de reproducción permite comparar con la pista principal sin efectos. **Exportar** guarda el montaje editado en MP4. La resolución máxima depende del dispositivo. La velocidad también cambia el tono del sonido.
+
+El montaje actual y los archivos importados se guardan en el almacenamiento local de la aplicación. Comprueba que indique **Guardado local** antes de salir. Al borrar los datos de la aplicación se pierde el montaje.
+
 ## Efectos
 
 | Descifrado | Desintegración | Cine negro |

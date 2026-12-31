@@ -258,6 +258,32 @@ function comprobarDuracion(archivo, segundos) {
   assert(await p.evaluate(() => document.documentElement.scrollWidth <= 360));
   if (fotos) { await p.screenshot({path: path.join(fotos, 'movil.png'), fullPage: false}); await p.click('#lupa'); await p.waitForTimeout(300); await p.screenshot({path: path.join(fotos, 'lupa.png')});
     await p.evaluate(() => scrollTo(0, 1e5)); await p.waitForTimeout(300); await p.screenshot({path: path.join(fotos, 'movil2.png')}); fs.copyFileSync(clip, path.join(fotos, 'clip.mp4')); }
+  // El montaje Pro conserva el corte y el audio tras recargar, sin tocar el archivo sencillo.
+  correr(ffmpeg, [...generar, 'sine=frequency=440:duration=1', path.join(dir, 'tono.wav')]);
+  await p.click('#abrir-pro');
+  const agregar = async (boton, archivo) => {
+    const [selector] = await Promise.all([p.waitForEvent('filechooser'), p.click(boton)]);
+    await selector.setFiles(path.join(dir, archivo));
+    await p.waitForFunction(() => !document.querySelector('#p-panel').inert);
+  };
+  await agregar('#p-clip', 'clip.mp4');
+  await poner('#p-cursor', '15');
+  await p.dispatchEvent('#p-cursor', 'change');
+  await p.click('#p-dividir');
+  await p.waitForSelector('[data-pista=Video]:nth-of-type(2)');
+  await poner('#p-cursor', '0');
+  await agregar('#p-audio', 'tono.wav');
+  await p.waitForFunction(() => document.querySelector('#p-guardado').textContent === 'Guardado local');
+  await p.reload();
+  await p.click('#abrir-pro');
+  await p.waitForSelector('[data-pista=Audio]');
+  assert.equal(await p.locator('[data-pista=Video]').count(), 2);
+  await p.selectOption('#p-formato', '720');
+  const montaje = await bajar('#p-exportar');
+  comprobarDuracion(montaje, 1);
+  const sonido = correr(ffmpeg, ['-v','error','-i',montaje,'-map','0:a','-f','s16le','-']);
+  assert(sonido.some(b => b !== 0), 'La mezcla quedó en silencio');
+  await p.click('#p-volver');
   assert.deepEqual(errores, []);
   await navegador.close(); fs.rmSync(dir, {recursive: true}); console.log('Todo bien');
 })().catch(e => { console.error(e); process.exit(1); });

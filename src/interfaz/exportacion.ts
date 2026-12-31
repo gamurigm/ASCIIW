@@ -61,7 +61,7 @@ export function crearExportacion(dibujo: Dibujo, vista: Vista, panel: Panel, med
     const crear = (escribir?: (datos: Blob, posicion: number) => Promise<void>) =>
       crearMp4({
         escribir,
-        audio: $('audio').checked ? medio.archivo : undefined,
+        audio: video && $('audio').checked ? medio.archivo : undefined,
         maxima: numero('calidad') === 1,
         w,
         h,
