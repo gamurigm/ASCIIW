@@ -748,6 +748,11 @@ progress {
   color: #ddd2bf;
   border-top: 1px solid var(--linea);
 }
+#p-estado {
+  color: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 #p-guardado {
   color: #86ddba;
 }

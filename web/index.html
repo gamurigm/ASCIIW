@@ -127,7 +127,7 @@
 </form>
 <dialog id="pro" aria-label="Editor Pro">
   <div class="pro-cab">
-    <button id="p-volver" aria-label="Volver al editor sencillo">‹ Volver</button>
+    <button id="p-volver" aria-label="Volver al editor sencillo"><span aria-hidden="true">‹</span> Volver</button>
     <strong>ASCIIW <b>PRO</b></strong>
     <button id="p-exportar">Exportar</button>
   </div>
@@ -154,7 +154,7 @@
       <button id="p-texto">+ Texto</button><button id="p-audio">+ Audio</button>
       <button id="p-menos" aria-label="Alejar línea de tiempo">−</button>
       <button id="p-mas" aria-label="Acercar línea de tiempo">+</button>
-      <input id="p-archivo" type="file" hidden>
+      <label hidden>Importar foto, video o audio<input id="p-archivo" type="file"></label>
     </div>
   </div>
   <aside id="p-panel">
@@ -165,7 +165,7 @@
     </div>
     <div id="p-controles"></div>
   </aside>
-  <div class="pro-pie"><span id="p-estado" role="status"></span><span id="p-guardado"></span></div>
+  <div class="pro-pie"><output id="p-estado"></output><span id="p-guardado"></span></div>
 </dialog>
 <script src="editor.js"></script>
 </body>
